@@ -34,7 +34,7 @@ header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:clam
 .line{display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
 .chips{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:12px 10px;align-content:start}
 .chips button{padding:0;text-align:left;font-size:14px;line-height:1.3;align-self:start}
-.chips i{display:block;height:54px;margin-bottom:6px;border-radius:2px;background:url(images/strata.webp) -60px calc(var(--r)*-72px)/1200px 1008px;outline:0 solid var(--text);outline-offset:2px;transition:outline-width .15s}
+.chips i{display:block;height:54px;margin-bottom:6px;border-radius:2px;background:url(images/strata.webp) 20% calc((var(--r)*1.15 + .075)/15.1*100%)/auto 1610%;outline:0 solid var(--text);outline-offset:2px;transition:outline-width .15s}
 .chips button:hover i{outline-width:2px}.chips [aria-pressed=true] i{outline-width:3px}.chips [aria-pressed=true]{font-weight:700}
 
 .band{padding:clamp(48px,6.4vw,96px) var(--gut)}.band>*{max-width:var(--max);margin-inline:auto}
@@ -127,7 +127,7 @@ dialog{border:0;padding:0;max-width:none;color:var(--text)}dialog::backdrop{back
 #viewer{background:#111;color:#fff;width:min(94vw,calc(100dvh - 110px));border-radius:3px}.vpic{aspect-ratio:1}.vbar{display:flex;justify-content:center;align-items:center;gap:10px;height:56px}
 
 @media(min-width:761px){.head .line{margin-left:auto}}
-@media(min-width:1800px){:root{--max:1720px}h1{font-size:76px}.say p{font-size:20px}h2{font-size:48px}.page:not(#p-detail) .band>*,.title>*{max-width:none}#bedGrid,#sofaGrid{grid-template-columns:repeat(5,minmax(0,1fr))}.slabs{grid-template-columns:repeat(7,minmax(0,1fr))}.card h3{font-size:22px}.conf h1{font-size:52px}.chips i{height:84px}.chips button,.pick p{font-size:16px}}
+@media(min-width:1800px){:root{--max:1720px}h1{font-size:76px}.say p{font-size:20px}h2{font-size:48px}.page:not(#p-detail) .band>*,.title>*{max-width:none}#bedGrid,#sofaGrid{grid-template-columns:repeat(5,minmax(0,1fr))}.slabs{grid-template-columns:repeat(7,minmax(0,1fr))}.card h3{font-size:22px}.conf h1{font-size:52px}.chips i{height:84px;background-image:url(images/strata-big.webp)}.strata{max-width:2300px}.strata i{background:url(images/strata-big.webp) 0 calc(var(--r)*-120px - 37px)/2000px 1680px}.chips button,.pick p{font-size:16px}}
 @media(max-width:1120px){
  .burger{display:block}header{gap:12px}.mine{margin-left:auto}
  #nav{display:none;position:absolute;top:68px;left:0;right:0;height:calc(100dvh - 68px);flex-direction:column;gap:0;padding:12px var(--gut);background:#fff;font-weight:700;font-size:25px;line-height:1.2;overflow:auto}#nav.open{display:flex}#nav a{padding:15px 0;border-bottom:1px solid var(--rule)}
