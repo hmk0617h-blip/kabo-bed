@@ -2,6 +2,8 @@
 const $=id=>document.getElementById(id),$$=(q,r=document)=>[...r.querySelectorAll(q)];
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const won=n=>n.toLocaleString("ko-KR")+"원";
+// 이 가격부터 시작한다는 표시
+const from=n=>n.toLocaleString("ko-KR")+"~원";
 // 받침에 맞는 조사 붙이기
 const josa=(w,a,b)=>{const c=w.charCodeAt(w.length-1)-44032;return w+(c>=0&&c%28?a:b)};
 const MALL="https://kabobed.com/product/detail.html?product_no=";
@@ -24,17 +26,21 @@ const fits=(t,id)=>ADD[t][id]!=null;
 const usable=(t,id)=>fits(t,id)?id:"mudair"; // 그 사이즈에 없는 판재면 황토아이르로 계산
 const price=(f,size,id,bor)=>{const t=table(f,size),[,p,s]=f.sku[size],full=p+ADD[t][id]+BORYO[t][bor];return[Math.round(full*s/p),full]};
 const baseBor=id=>B(id).feel==="쿠션"?"Soft":"GT";
-const quote=(f,size)=>{const id=usable(table(f,size),S.board);return price(f,size,id,baseBor(id))[0]};
+// 목록의 "~원"은 시작 가격이라, 고를 수 있는 보료 가운데 가장 싼 것으로 계산 (단단한 판재는 SE, 없으면 GT)
+const lowBor=(t,id)=>baseBor(id)==="GT"&&BORYO[t].SE<0?"SE":baseBor(id);
+const quote=(f,size)=>{const t=table(f,size),id=usable(t,S.board);return price(f,size,id,lowBor(t,id))[0]};
 const cheapest=(x,size,kind)=>x.f.filter(f=>f.sku[size]&&(!kind||f.k===kind)).sort((a,b)=>quote(a,size)-quote(b,size))[0];
 
 const seg=(el,items,val,set)=>{el.innerHTML=items.map(([v,t,off])=>`<button type="button" data-v="${esc(v)}" aria-pressed="${v===val}"${off?" disabled":""}>${esc(t)}</button>`).join("");el.onclick=e=>{const b=e.target.closest("button");if(!b||b.disabled)return;set(b.dataset.v);$$("button",el).forEach(x=>x.setAttribute("aria-pressed",x===b))}};
-const FEELS=[["","전체"],["쿠션","폭신한 쿠션형 4"],["단단","단단한 판 10"]];
+// 고를 수 있는 판재 수를 세어 붙임. 사이즈마다 공식몰에 있는 판재 수가 달라서 숫자도 달라짐
+const feels=list=>[["","전체"],["쿠션","폭신한 쿠션형"],["단단","단단한 판"]].map(([k,n])=>[k,k?`${n} ${list.filter(b=>b.feel===k).length}`:n]);
+const FEELS=feels(BOARDS);
 
 const card=(x,f,size)=>{const p=quote(f,size),alt=x.f.length>1?x.f.map(v=>v.n).join(", "):f.n;
- return`<a class="card" href="#${x.id}"><span class="tile"><span class="cut" role="img" aria-label="${esc(x.c+" "+f.n)}" style="${cutStyle(x.type,f.cut)}"></span></span><h3>${esc(x.c)}<small>${esc(alt)}</small></h3><p>${esc(x.t)}</p><p class="won"><small>${esc(SIZES[size]||size)}</small>${won(p)}</p><span class="dots">${(f.col||[]).map(c=>`<i style="--c:${paint(c[0])}" title="${esc(c[0])}"></i>`).join("")}</span></a>`};
+ return`<a class="card" href="#${x.id}"><span class="tile"><span class="cut" role="img" aria-label="${esc(x.c+" "+f.n)}" style="${cutStyle(x.type,f.cut)}"></span></span><h3>${esc(x.c)}<small>${esc(alt)}</small></h3><p>${esc(x.t)}</p><p class="won"><small>${esc(SIZES[size]||size)}</small>${from(p)}</p><span class="dots">${(f.col||[]).map(c=>`<i style="--c:${paint(c[0])}" title="${esc(c[0])}"></i>`).join("")}</span></a>`};
 // 첫 화면 베스트: 사진이 칸을 꽉 채우는 카드
 const bigCard=c=>{const x=find("bed",c),z=x.f.some(f=>f.sku.Q)?"Q":"SS",f=cheapest(x,z);
- return`<a class="bed" href="#${x.id}"><span class="fill"><i role="img" aria-label="${esc(x.c)} 침대" style="${BEST.photos.includes(c)?`background-image:url(images/best-${c}.webp)`:cutStyle("bed",f.cut)}"></i></span><span class="cap2"><b>${esc(x.c)}<small>${esc(x.f.map(v=>v.n).join(", "))}</small></b><span class="won"><small>${SIZES[z]}</small>${won(quote(f,z))}</span></span></a>`};
+ return`<a class="bed" href="#${x.id}"><span class="fill"><i role="img" aria-label="${esc(x.c)} 침대" style="${BEST.photos.includes(c)?`background-image:url(images/best-${c}.webp)`:cutStyle("bed",f.cut)}"></i></span><span class="cap2"><b>${esc(x.c)}<small>${esc(x.f.map(v=>v.n).join(", "))}</small></b><span class="won"><small>${SIZES[z]}</small>${from(quote(f,z))}</span></span></a>`};
 const find=(list,c)=>ALL.find(x=>x.type===list&&x.c===c);
 const firstSize=f=>Object.keys(f.sku)[0];
 
@@ -47,8 +53,8 @@ let heroId=S.board;
 function show(id,quiet){
  const b=B(id);hero.style.setProperty("--old",`url(images/board-${heroId}.webp)`);heroId=id;hero.style.setProperty("--tex",`url(images/board-${id}.webp)`);
  $("pickName").textContent=b.n;$("pickText").textContent=b.t;
- const model=ALL.find(x=>x.id===HERO_BEDS[b.bed]),a=$("heroBed");a.href="#"+model.id;a.lastElementChild.textContent=`${model.c} 침대 보기`;
- a.firstElementChild.style.cssText=cell("cut-hero",b.bed,3,3);a.firstElementChild.setAttribute("aria-label",`${model.c} 침대`);
+ const model=ALL.find(x=>x.id===b.bed),a=$("heroBed");a.href="#"+model.id;a.lastElementChild.textContent=`${model.c} 침대 보기`;
+ a.firstElementChild.style.cssText=cell("hero-beds",row(id),4,4);a.firstElementChild.setAttribute("aria-label",`${model.c} 침대`);
  $("discNote").textContent=`${b.feel==="쿠션"?"폭신한 쿠션형":"단단한 판"}, ${b.from}`;
  $$("#chips [data-b]").forEach(e=>e.setAttribute("aria-pressed",e.dataset.b===id));
  const c=$("chips"),on=c.querySelector(`[data-b="${id}"]`);c.scrollTo({left:on.offsetLeft-c.offsetLeft-(c.clientWidth-on.offsetWidth)/2,behavior:quiet?"auto":"smooth"});
@@ -88,10 +94,11 @@ function drawPrices(){
 }
 function drawStrata(){
  const f=BEDS.find(x=>x.c==="720").f.find(f=>f.n==="패브릭"),z=S.strata;
- const list=BOARDS.map((b,i)=>({b,i})).filter(o=>(!S.feel||o.b.feel===S.feel)&&fits(z,o.b.id)).map(o=>({...o,p:price(f,z,o.b.id,baseBor(o.b.id))[0]})).sort((a,b)=>a.p-b.p);
- const top=Math.max(...BOARDS.filter(b=>fits(z,b.id)).map(b=>price(f,z,b.id,baseBor(b.id))[0]));
- const lo=list[0],hi=list.at(-1);$("strataNote").textContent=`720 패브릭 ${SIZES[z]} 침대 할인가 기준. ${josa(lo.b.n,"과","와")} ${hi.b.n}의 차이는 ${won(hi.p-lo.p)}입니다. 줄을 누르면 모든 가격이 그 판재 기준으로 바뀝니다.`;
- $("strata").innerHTML=list.map(({b,i,p})=>`<button type="button" data-b="${b.id}" aria-pressed="${b.id===S.board}" style="--r:${i};--p:${(p/top*100).toFixed(1)}%"><span class="n">${esc(b.n)}<small>${esc(b.from)}</small></span><span class="b"><i></i><b>${won(p)}</b></span></button>`).join("");
+ feels(BOARDS.filter(b=>fits(z,b.id))).forEach(([,n],i)=>{const e=$("strataFeel").children[i];if(e)e.textContent=n});
+ const list=BOARDS.map((b,i)=>({b,i})).filter(o=>(!S.feel||o.b.feel===S.feel)&&fits(z,o.b.id)).map(o=>({...o,p:price(f,z,o.b.id,lowBor(table(f,z),o.b.id))[0]})).sort((a,b)=>a.p-b.p);
+ const top=Math.max(...BOARDS.filter(b=>fits(z,b.id)).map(b=>price(f,z,b.id,lowBor(table(f,z),b.id))[0]));
+ const lo=list[0],hi=list.at(-1);$("strataNote").textContent=`720 패브릭 ${SIZES[z]} 침대를 가장 저렴한 보료로 골랐을 때의 할인가예요. ${josa(lo.b.n,"과","와")} ${hi.b.n}의 차이는 ${won(hi.p-lo.p)}입니다. 줄을 누르면 모든 가격이 그 판재 기준으로 바뀝니다.`;
+ $("strata").innerHTML=list.map(({b,i,p})=>`<button type="button" data-b="${b.id}" aria-pressed="${b.id===S.board}" style="--r:${i};--p:${(p/top*100).toFixed(1)}%"><span class="n">${esc(b.n)}<small>${esc(b.from)}</small></span><span class="b"><i></i><b>${from(p)}</b></span></button>`).join("");
 }
 
 // ── 목록 ──
@@ -160,7 +167,7 @@ function drawDetail(fresh){
  <a class="btn" href="${MALL+f.sku[now.size][0]}" target="_blank" rel="noopener">공식몰에서 구매하기</a>
  <div class="two"><button type="button" id="copy">선택 내용 복사</button><a href="#stores">매장에서 보기</a></div>
  <p class="note">공식몰에서도 ${[f.col&&"색상",shape&&"형태","판재","보료"].filter(Boolean).join(", ")}를 똑같이 골라 주세요.</p></div></div></section>
- <section class="under"><div class="plate"><h2>${esc(b.n)}</h2><p style="margin-top:12px">${esc(b.t)}</p><a class="btn" href="#boards">판재 14종 비교</a></div></section>
+ <section class="under" style="--tex:url(images/board-${b.id}.webp)"><div class="plate"><h2>${esc(b.n)}</h2><p style="margin-top:12px">${esc(b.t)}</p><a class="btn" href="#boards">판재 14종 비교</a></div></section>
  <section class="band"><div class="pair">
  <div><h2>${sp.length>1?"사이즈별 가격":"가격"}</h2><div class="sizes" id="sizeBars">${sp.map(([k,v,u])=>`<button type="button" data-v="${k}" aria-pressed="${k===now.size}" style="--p:${(v/mx*100).toFixed(1)}%">${esc(sn(k))}<span>${won(v)}</span></button>`).join("")}</div></div>
  <div><h2>제품 정보</h2><dl class="spec">${f.m?`<div><dt>소재</dt><dd>${esc(f.m)}</dd></div>`:""}${size?`<div><dt>규격 (${esc(sn(now.size))})</dt><dd>${esc(size)} mm</dd></div>`:""}${f.x?`<div><dt>구성</dt><dd>${esc(f.x)}</dd></div>`:""}<div><dt>무상 A/S</dt><dd>히터 10년</dd></div><div><dt>상담</dt><dd><a href="tel:0800106622">080-010-6622</a></dd></div></dl></div></div></section>

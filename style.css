@@ -24,7 +24,7 @@ header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:clam
 .wall{--floor:clamp(64px,9vh,120px);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,4fr) minmax(0,7fr);align-items:end;gap:clamp(20px,3vw,72px);padding:26px var(--gut) calc(var(--floor)*.55);background:linear-gradient(#0000 calc(100% - var(--floor)),#d8d5d0 0),linear-gradient(#f4f4f2,#e6e5e2);color:var(--ink);min-height:min(62vh,800px)}
 .say{align-self:center;padding-bottom:24px}.say p{margin-top:18px;font-size:17px;max-width:27em}
 .stand{display:block;position:relative;max-width:min(980px,78vh);width:100%;justify-self:end}.stand::before{content:"";position:absolute;inset:auto 3% -9px;height:24px;background:radial-gradient(50% 50%,rgb(0 0 0/.34),#0000)}
-.cutout{display:block;position:relative;aspect-ratio:900/660;background:url(images/cut-hero.webp) 0 0/300% 300%}
+.cutout{display:block;position:relative;aspect-ratio:900/660;background:url(images/hero-beds.webp) 0 0/400% 400%}
 .stand em{position:absolute;right:0;top:0;font-style:normal;font-weight:600;font-size:15px;border-bottom:2px solid;line-height:1.5}
 .drop{animation:drop .6s cubic-bezier(.2,.9,.3,1)}@keyframes drop{from{transform:translateY(-26px);opacity:0}to{transform:none;opacity:1}}
 .pick{padding:20px var(--gut) 30px;background:#fff;color:var(--text)}.now{display:flex;justify-content:space-between;align-items:baseline;gap:20px;margin-bottom:14px}.pick p{color:var(--soft)}#autoBtn{flex:none;padding:6px 0;font-size:14px;color:var(--soft);text-decoration:underline;text-underline-offset:4px}#autoBtn:hover{color:var(--text)}
@@ -69,9 +69,9 @@ header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:clam
 .strata{display:grid;gap:3px}
 .strata button{display:grid;grid-template-columns:172px minmax(0,1fr);align-items:center;gap:16px;text-align:left;padding:0;min-height:46px;color:#fff}
 .strata .n{font-weight:600;line-height:1.25;color:rgb(255 255 255/.82)}.strata .n small{display:block;font-weight:400;color:rgb(255 255 255/.75);font-size:13px}
-.strata .b{display:flex;align-items:center;gap:12px;padding-right:118px}
+.strata .b{display:flex;align-items:center;gap:12px;padding-right:132px}
 .strata i{flex:none;height:46px;width:var(--p);background:url(images/strata.webp) 0 calc(var(--r)*-72px - 12px)/1200px 1008px;transition:width .5s cubic-bezier(.2,.8,.2,1)}
-.strata b{flex:none;font-variant-numeric:tabular-nums;font-size:17px;margin-right:-118px}
+.strata b{flex:none;font-variant-numeric:tabular-nums;font-size:17px;margin-right:-132px}
 .strata button:hover .n,.strata [aria-pressed=true]{color:var(--acc)}.strata [aria-pressed=true] i{box-shadow:0 0 0 3px var(--deep),0 0 0 6px var(--acc);position:relative;z-index:1}
 
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.split .photo{min-height:clamp(340px,44vw,640px);background:center/cover}.flip .photo{order:2;background-position:50% 70%}
@@ -144,7 +144,7 @@ dialog{border:0;padding:0;max-width:none;color:var(--text)}dialog::backdrop{back
  .grid,.slabs,.steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 12px}.split{grid-template-columns:minmax(0,1fr)}.flip .photo{order:0}.split .photo{min-height:0;height:84vw}
  .hero .chips{display:flex;overflow-x:auto;margin-inline:calc(var(--gut)*-1);padding:5px var(--gut) 10px;scroll-snap-type:x proximity;scroll-padding-left:var(--gut)}.hero .chips button{flex:0 0 92px;scroll-snap-align:start}.chips.all{grid-template-columns:repeat(4,minmax(0,1fr))}
  .cells{gap:20px 10px}.cap2 b small{display:block;margin:0}.cap2 .won{font-size:16px}.cap2 .won small{display:inline}
- .filter label{grid-column:1/-1}.strata button{grid-template-columns:112px minmax(0,1fr);gap:10px;min-height:56px}.strata .n{font-size:14px}.strata .b{padding-right:0;display:block}.strata b{margin:0;font-size:15px;display:block}.strata i{display:block;height:26px}
+ .filter label{grid-column:1/-1}.strata button{grid-template-columns:112px minmax(0,1fr);gap:10px;min-height:56px}.strata .n{font-size:14px}.strata .b{padding-right:0;display:block}.strata b{margin:6px 0 0;font-size:15px;display:block}.strata i{display:block;height:26px}
  .wide .cap{position:static;width:auto;padding:28px var(--gut)}.deco,.stores{grid-template-columns:minmax(0,1fr)}.faq{columns:1}.regions{grid-template-columns:repeat(3,minmax(0,1fr))}.events li{grid-template-columns:minmax(0,1fr)}
  .card h3{font-size:18px}.card h3 small{display:block;margin:0}.card p:not(.won){font-size:14px}.won small{display:block}
 }
