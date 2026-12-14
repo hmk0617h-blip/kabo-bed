@@ -12,7 +12,9 @@ const paint=n=>{const c=n.split("+").map(x=>COLORS[x.trim()]||"#ccc");return c[1
 const cell=(file,i,cols=3,rows=2)=>`background:url(images/${file}.webp) ${cols>1?i%cols/(cols-1)*100:0}% ${rows>1?Math.floor(i/cols)/(rows-1)*100:0}%/${cols*100}% ${rows*100}% no-repeat`;
 const CUT={bed:["cut-bed",7,Math.ceil(BEDS.reduce((a,x)=>a+x.f.length,0)/7)],sofa:["cut-sofa",6,Math.ceil(SOFAS.reduce((a,x)=>a+x.f.length,0)/6)]};
 const cutStyle=(type,i)=>cell(CUT[type][0],i,CUT[type][1],CUT[type][2]);
-const ALL=[...BEDS.map(x=>({...x,type:"bed"})),...SOFAS.map(x=>({...x,type:"sofa"}))];
+// 제품 소개 줄에는 공식몰에 있는 사이즈만 적음
+const sizeText=x=>{const k=[...new Set(x.f.flatMap(f=>Object.keys(f.sku)))];return Object.keys(SIZES).filter(z=>k.includes(z)).map(z=>SIZES[z]).concat(k.filter(z=>!SIZES[z])).join(", ")};
+const ALL=[...BEDS.map(x=>({...x,t:sizeText(x),type:"bed"})),...SOFAS.map(x=>({...x,t:sizeText(x),type:"sofa"}))];
 const S={board:"sujeong",size:"Q",kind:"",feel:"",bfeel:"",max:1300,sort:"",text:"",sofa:"",region:"",strata:"Q"};
 const row=id=>BOARDS.findIndex(b=>b.id===id),B=(id=S.board)=>BOARDS[row(id)];
 
@@ -39,19 +41,42 @@ const firstSize=f=>Object.keys(f.sku)[0];
 // ── 첫 화면과 공통 ──
 const chips=()=>BOARDS.map((b,i)=>`<button type="button" data-b="${b.id}" aria-pressed="${b.id===S.board}" style="--r:${i}"><i></i>${esc(b.n)}</button>`).join("");
 const replay=(el,c)=>{el.classList.remove(c);void el.offsetWidth;el.classList.add(c)};
-function setBoard(id,quiet){
- const r=document.documentElement.style;r.setProperty("--old",`url(images/board-${S.board}.webp)`);S.board=id;const b=B();
- r.setProperty("--tex",`url(images/board-${id}.webp)`);r.setProperty("--row",row(id));
- $("mineName").textContent=b.n;$$(".curBoard").forEach(e=>e.textContent=b.n);
+// 첫 화면 맨 위에 보여 주는 판재. 자동으로 넘어가도 내가 고른 판재와 가격은 그대로
+const hero=$("chips").closest(".hero");
+let heroId=S.board;
+function show(id,quiet){
+ const b=B(id);hero.style.setProperty("--old",`url(images/board-${heroId}.webp)`);heroId=id;hero.style.setProperty("--tex",`url(images/board-${id}.webp)`);
  $("pickName").textContent=b.n;$("pickText").textContent=b.t;
  const model=ALL.find(x=>x.id===HERO_BEDS[b.bed]),a=$("heroBed");a.href="#"+model.id;a.lastElementChild.textContent=`${model.c} 침대 보기`;
  a.firstElementChild.style.cssText=cell("cut-hero",b.bed,3,3);a.firstElementChild.setAttribute("aria-label",`${model.c} 침대`);
  $("discNote").textContent=`${b.feel==="쿠션"?"폭신한 쿠션형":"단단한 판"}, ${b.from}`;
- $$("[data-b]").forEach(e=>e.setAttribute("aria-pressed",e.dataset.b===id));
+ $$("#chips [data-b]").forEach(e=>e.setAttribute("aria-pressed",e.dataset.b===id));
  const c=$("chips"),on=c.querySelector(`[data-b="${id}"]`);c.scrollTo({left:on.offsetLeft-c.offsetLeft-(c.clientWidth-on.offsetWidth)/2,behavior:quiet?"auto":"smooth"});
  if(!quiet){replay(a.firstElementChild,"drop");replay($("disc"),"pour")}
+}
+function setBoard(id,quiet){
+ const r=document.documentElement.style;S.board=id;const b=B();
+ r.setProperty("--tex",`url(images/board-${id}.webp)`);r.setProperty("--row",row(id));
+ $("mineName").textContent=b.n;$$(".curBoard").forEach(e=>e.textContent=b.n);
+ $$("[data-b]").forEach(e=>e.setAttribute("aria-pressed",e.dataset.b===id));
+ show(id,quiet);autoNext();
  drawPrices();drawStone();
 }
+// 10초마다 다음 판재로. 첫 화면 맨 위가 보일 때만 넘어가고, 멈춤 단추로 세울 수 있음
+const STEP=10000;
+let timer=0,stopped=matchMedia("(prefers-reduced-motion:reduce)").matches,heroSeen=true;
+const nextId=()=>BOARDS[(row(heroId)+1)%BOARDS.length].id;
+function autoNext(){
+ clearTimeout(timer);$("autoBtn").textContent=stopped?"자동 넘김 켜기":"자동 넘김 멈추기";if(stopped)return;
+ setTimeout(()=>warm(nextId()),1500);
+ timer=setTimeout(()=>{if(!document.hidden&&heroSeen&&hero.offsetParent&&!document.querySelector("dialog[open]")&&!$("chips").matches(":hover"))show(nextId());autoNext()},STEP);
+}
+// 판재마다 설명 길이가 달라도 아래 내용이 밀리지 않게 가장 긴 글의 높이로 맞춤
+const hold=()=>{const p=$("pickText"),t=p.textContent;p.style.minHeight="";let h=0;for(const b of BOARDS){p.textContent=b.t;h=Math.max(h,p.offsetHeight)}p.textContent=t;if(h)p.style.minHeight=h+"px"};
+addEventListener("resize",hold);document.fonts?.ready.then(hold);
+$("autoBtn").onclick=()=>{stopped=!stopped;autoNext()};
+new IntersectionObserver(v=>{heroSeen=v.at(-1).isIntersecting},{threshold:.25}).observe(hero);
+hero.querySelector(".acts .btn").addEventListener("click",()=>{if(heroId!==S.board)setBoard(heroId,true)});
 const warm=id=>{new Image().src=`images/board-${id}.webp`};
 document.addEventListener("click",e=>{const b=e.target.closest("[data-b]");if(!b||b.disabled)return;setBoard(b.dataset.b);if(b.closest("dialog"))b.closest("dialog").close();if(b.closest("#slabs"))$("stone").scrollIntoView({behavior:"smooth"})});
 document.addEventListener("pointerover",e=>{const b=e.target.closest("[data-b]");if(b)warm(b.dataset.b)});
@@ -73,7 +98,7 @@ function drawStrata(){
 function drawBeds(){
  const z=S.size,q=S.text.trim().toLowerCase();
  let L=ALL.filter(x=>x.type==="bed").map(x=>({x,f:cheapest(x,z,S.kind)})).filter(o=>o.f).map(o=>({...o,p:quote(o.f,z)}));
- L=L.filter(o=>(S.max>=1300||o.p<=S.max*1e4)&&(!q||(o.x.c+o.x.t+o.x.f.map(f=>f.n+(f.col||[]).map(c=>c[0]).join()).join()).toLowerCase().includes(q)));
+ L=L.filter(o=>(S.max>=1300||o.p<=S.max*1e4)&&(!q||(o.x.c+o.x.t+o.x.f.map(f=>f.n+f.m+(f.col||[]).map(c=>c[0]).join()).join()).toLowerCase().includes(q)));
  if(S.sort)L.sort((a,b)=>S.sort==="low"?a.p-b.p:b.p-a.p);
  const miss=fits(z,S.board)?"":` ${josa(B().n,"은","는")} ${SIZES[z]} 사이즈에 없어 황토아이르 가격으로 보여 드려요.`;
  $("fCount").textContent=(L.length?`${SIZES[z]} 침대 ${L.length}종`:"조건에 맞는 침대가 없어요. 예산이나 마감을 넓혀 보세요.")+(L.length?miss:"");
@@ -101,12 +126,12 @@ const photos=(pic,first)=>{if(pic[0]==="mplus")return pic.map(f=>`background:url
 const mosaic=(pics,name,board)=>{const fill=board&&pics.length>1&&pics.length%3?`<button type="button" class="mat" data-board aria-label="판재 바꾸기"><span>선택한 판재<br>${esc(B().n)}</span></button>`:"";
  return`<div class="mosaic${pics.length<2?" one":""}">${pics.map((p,i)=>`<button type="button" data-pic="${i}" aria-label="${esc(name)} 사진 ${i+1} 크게 보기"><span class="s" style="${p}"></span></button>`).join("")}${fill}</div>`};
 const parse=d=>{const m=d&&d.match(/^(\d+)\(W\) × (\d+)\(D\)/);return m&&[+m[1]/10,+m[2]/10]};
-// 고른 사이즈의 규격. 상품 페이지에서 확인한 값만 쓰고, 없으면 규격 칸을 그리지 않음
-const sizeDim=(x,f,z)=>x.type!=="bed"||z==="Q"?f.dim:f.dims?.[z];
+// 고른 사이즈의 규격. 공식몰 상품 페이지에 적힌 값만 쓰고, 없으면 규격 칸을 그리지 않음
+const sizeDim=(f,z)=>f.dims?.[z];
 const room={w:320,d:360};
 function open(x){
  const f=x.type==="bed"?(x.f.find(f=>f.sku[S.size]&&(!S.kind||f.k===S.kind))||x.f[0]):x.f[0];
- now={x,f,size:f.sku[S.size]?S.size:f.sku.Q?"Q":firstSize(f),bor:"",col:0,picked:false};
+ now={x,f,size:f.sku[S.size]?S.size:f.sku.Q?"Q":firstSize(f),bor:"",col:0,shape:0,picked:false};
  now.col=f.mc??-1;drawDetail(true);
 }
 function drawDetail(fresh){
@@ -118,8 +143,9 @@ function drawDetail(fresh){
  const off=sizes.filter(k=>k!==now.size&&!fits(table(f,k),S.board));
  const sp=sizes.filter(k=>!off.includes(k)).map(k=>{const u=usable(table(f,k),S.board);return[k,price(f,k,u,now.bor in BORYO[table(f,k)]&&(B(u).feel==="쿠션")===(now.bor==="Soft")?now.bor:baseBor(u))[0],u]}),mx=Math.max(...sp.map(v=>v[1]));
  const same=ALL.filter(y=>y.type===x.type&&y.id!==x.id&&y.f.some(v=>v.k===f.k&&(!bed||v.sku[now.size]))).map(y=>({y,v:bed?cheapest(y,now.size,f.k):y.f.find(v=>v.k===f.k)})).map(o=>({...o,g:Math.abs(quote(o.v,bed?now.size:firstSize(o.v))-quote(f,now.size))})).sort((a,c)=>a.g-c.g).slice(0,4);
- const size=sizeDim(x,f,now.size),dim=parse(size),focus=document.activeElement?.id;
- const text=`가보 ${now.name} / ${f.n} / ${sn(now.size)}${col?` / ${col[0]}`:""} / 판재 ${b.n} / 보료 ${BORYO_INFO[now.bor][0]} / ${won(p)}`;
+ const size=sizeDim(f,now.size),dim=parse(size),focus=document.activeElement?.id;
+ const shape=f.shape?.z.includes(now.size)?f.shape:null,form=shape&&shape.v[now.shape].split("(");
+ const text=`가보 ${now.name} / ${f.n} / ${sn(now.size)}${col?` / ${col[0]}`:""}${form?` / ${form[0]}`:""} / 판재 ${b.n} / 보료 ${BORYO_INFO[now.bor][0]} / ${won(p)}`;
  $("p-detail").innerHTML=`<section class="detail">
  <p class="crumb"><a href="#${bed?"beds":"sofas"}">${bed?"침대":"쇼파"}</a> / ${esc(x.c)}</p>
  ${mosaic(now.pics,now.name,true)}
@@ -127,16 +153,17 @@ function drawDetail(fresh){
  ${x.f.length>1?`<div class="opt"><h3>마감</h3><div class="seg" id="oFin"></div></div>`:""}
  ${f.col?`<div class="opt"><h3>색상<span>${col?esc(col[0])+(col[1]==null&&now.picked?" (이 색 사진은 없어요)":""):"골라 주세요"}</span></h3><div class="col" id="oCol">${f.col.map((c,i)=>`<button type="button" id="col${i}" data-i="${i}" aria-pressed="${i===now.col}" aria-label="${esc(c[0])}" title="${esc(c[0])}"><i style="--c:${paint(c[0])}"></i></button>`).join("")}</div></div>`:""}
  <div class="opt"><h3>사이즈<span>${dim?`폭 ${dim[0]} × 길이 ${dim[1]}cm`:""}</span></h3><div class="seg" id="oSize"></div>${off.length?`<p class="note">${esc(josa(B().n,"은","는"))} ${esc(off.map(sn).join(", "))} 사이즈로 나오지 않아요. 다른 판재를 고르면 선택할 수 있어요.</p>`:""}</div>
+ ${shape?`<div class="opt"><h3>형태<span>${esc(form[1].replace(")",""))}</span></h3><div class="seg" id="oShape"></div></div>`:""}
  <div class="opt"><h3>판재<span>${esc(b.n)}, ${cushion?"폭신함":"단단함"}</span></h3><div class="mini">${BOARDS.map((v,i)=>`<button type="button" id="b-${v.id}" data-b="${v.id}" style="--r:${i}" aria-pressed="${v.id===id}" aria-label="${esc(v.n)}" title="${esc(v.n)}"${fits(t,v.id)?"":" disabled"}></button>`).join("")}</div>${id!==S.board?`<p class="note">${esc(josa(B().n,"은","는"))} ${esc(sn(now.size))}에 없어 황토아이르로 계산했어요.</p>`:""}</div>
  <div class="opt"><h3>보료<span>${esc(BORYO_INFO[now.bor][1])}</span></h3><div class="seg" id="oBor"></div></div>
  <div class="sum" aria-live="polite"><s>${won(full)}</s>20% 할인<b>${won(p)}</b>
  <a class="btn" href="${MALL+f.sku[now.size][0]}" target="_blank" rel="noopener">공식몰에서 구매하기</a>
  <div class="two"><button type="button" id="copy">선택 내용 복사</button><a href="#stores">매장에서 보기</a></div>
- <p class="note">공식몰에서도 색상, 판재, 보료를 똑같이 골라 주세요.</p></div></div></section>
+ <p class="note">공식몰에서도 ${[f.col&&"색상",shape&&"형태","판재","보료"].filter(Boolean).join(", ")}를 똑같이 골라 주세요.</p></div></div></section>
  <section class="under"><div class="plate"><h2>${esc(b.n)}</h2><p style="margin-top:12px">${esc(b.t)}</p><a class="btn" href="#boards">판재 14종 비교</a></div></section>
  <section class="band"><div class="pair">
  <div><h2>${sp.length>1?"사이즈별 가격":"가격"}</h2><div class="sizes" id="sizeBars">${sp.map(([k,v,u])=>`<button type="button" data-v="${k}" aria-pressed="${k===now.size}" style="--p:${(v/mx*100).toFixed(1)}%">${esc(sn(k))}<span>${won(v)}</span></button>`).join("")}</div></div>
- <div><h2>제품 정보</h2><dl class="spec"><div><dt>소재</dt><dd>${esc(f.m)}</dd></div>${size?`<div><dt>규격 (${esc(sn(now.size))})</dt><dd>${esc(size)} mm</dd></div>`:""}${f.x?`<div><dt>구성</dt><dd>${esc(f.x)}</dd></div>`:""}<div><dt>무상 A/S</dt><dd>히터 10년</dd></div><div><dt>상담</dt><dd><a href="tel:0800106622">080-010-6622</a></dd></div></dl></div></div></section>
+ <div><h2>제품 정보</h2><dl class="spec">${f.m?`<div><dt>소재</dt><dd>${esc(f.m)}</dd></div>`:""}${size?`<div><dt>규격 (${esc(sn(now.size))})</dt><dd>${esc(size)} mm</dd></div>`:""}${f.x?`<div><dt>구성</dt><dd>${esc(f.x)}</dd></div>`:""}<div><dt>무상 A/S</dt><dd>히터 10년</dd></div><div><dt>상담</dt><dd><a href="tel:0800106622">080-010-6622</a></dd></div></dl></div></div></section>
  ${bed&&dim?`<section class="band tint"><div class="head"><h2>방에 놓아보기</h2><p>${esc(sn(now.size))} 규격 ${dim[0]}×${dim[1]}cm를 실제 비율로 그렸습니다.</p></div><div class="room"><div><label for="rw">방 폭 <output id="rwO"></output><input id="rw" type="range" min="200" max="600" step="10" value="${room.w}"></label><label for="rd">방 깊이 <output id="rdO"></output><input id="rd" type="range" min="240" max="600" step="10" value="${room.d}"></label><p id="rText" role="status"></p></div><div class="floor" id="floor"><div>${esc(x.c)} ${esc(sn(now.size))}</div></div></div></section>`:""}
  <section class="band"><div class="head"><h2>비슷한 가격의 ${esc(f.k)} ${bed?"침대":"쇼파"}</h2></div><div class="grid">${same.map(o=>card(o.y,o.v,bed?now.size:firstSize(o.v))).join("")}</div></section>`;
  const again=()=>drawDetail();
@@ -144,6 +171,7 @@ function drawDetail(fresh){
  const pick=v=>{now.size=v;if(SIZES[v])syncSize(v);else again()};
  seg($("oSize"),sizes.map(k=>[k,sn(k),off.includes(k)]),now.size,pick);$("sizeBars").onclick=e=>{const k=e.target.closest("button");if(k)pick(k.dataset.v)};
  seg($("oBor"),bors.map(k=>[k,BORYO_INFO[k][0]+(BORYO[t][k]?` ${BORYO[t][k]>0?"+":"−"}${Math.abs(BORYO[t][k]*.8)/1e4}만`:"")]),now.bor,v=>{now.bor=v;again()});
+ if(shape)seg($("oShape"),shape.v.map((v,i)=>[String(i),v.split("(")[0]]),String(now.shape),v=>{now.shape=+v;again()});
  if(f.col)$("oCol").onclick=e=>{const k=e.target.closest("button");if(k){now.col=+k.dataset.i;now.picked=true;again()}};
  $("copy").onclick=async e=>{const k=e.currentTarget;try{await navigator.clipboard.writeText(text);k.textContent="복사했어요"}catch{if(!$("copyText")){k.parentElement.insertAdjacentHTML("afterend",`<textarea id="copyText" readonly aria-label="선택 내용"></textarea>`);$("copyText").value=text}$("copyText").select()}};
  if(bed&&dim){const d=()=>{const w=+$("rw").value,h=+$("rd").value;room.w=w;room.d=h;$("rwO").textContent=w+"cm";$("rdO").textContent=h+"cm";const fl=$("floor"),side=Math.round((w-dim[0])/2),foot=Math.round(h-dim[1]);fl.style.aspectRatio=w+"/"+h;fl.style.maxWidth=Math.round(440*Math.min(1,w/h))+"px";fl.firstElementChild.style.cssText=`width:${dim[0]/w*100}%;height:${dim[1]/h*100}%`;
@@ -214,6 +242,7 @@ function route(){
  hop=true;let h=location.hash.slice(1)||"home";const x=ALL.find(x=>x.id===h);let page=x?"detail":h;if(!$("p-"+page))page=h="home";
  $$(".page").forEach(p=>p.hidden=p.id!=="p-"+page);
  if(x)open(x);else now=null;
+ if(page==="home")hold();
  if(page==="boards"&&!$("slabs").innerHTML)drawSlabs();
  const tab=x?(x.type==="bed"?"beds":"sofas"):page;$$("#nav a").forEach(a=>a.getAttribute("href")==="#"+tab?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
  $$("dialog[open]").forEach(d=>d.close());menu(false);

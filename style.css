@@ -27,7 +27,7 @@ header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:clam
 .cutout{display:block;position:relative;aspect-ratio:900/660;background:url(images/cut-hero.webp) 0 0/300% 300%}
 .stand em{position:absolute;right:0;top:0;font-style:normal;font-weight:600;font-size:15px;border-bottom:2px solid;line-height:1.5}
 .drop{animation:drop .6s cubic-bezier(.2,.9,.3,1)}@keyframes drop{from{transform:translateY(-26px);opacity:0}to{transform:none;opacity:1}}
-.pick{padding:20px var(--gut) 30px;background:#fff;color:var(--text)}.pick p{color:var(--soft);margin-bottom:14px}
+.pick{padding:20px var(--gut) 30px;background:#fff;color:var(--text)}.now{display:flex;justify-content:space-between;align-items:baseline;gap:20px;margin-bottom:14px}.pick p{color:var(--soft)}#autoBtn{flex:none;padding:6px 0;font-size:14px;color:var(--soft);text-decoration:underline;text-underline-offset:4px}#autoBtn:hover{color:var(--text)}
 .hero .btn{background:var(--deep);color:#fff}.hero .btn:hover{background:#444}.say .acts{margin-top:22px}
 .acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin-top:14px}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:3px;background:var(--wall);color:var(--ink);font-weight:700;transition:background-color .3s}.btn:hover{background:#fff;color:#111}
@@ -150,3 +150,4 @@ dialog{border:0;padding:0;max-width:none;color:var(--text)}dialog::backdrop{back
 }
 @media(max-width:420px){.mine small{display:none}.mine{font-size:13px;gap:7px;padding-right:9px}.logo img{width:78px}.chips.all{grid-template-columns:repeat(3,minmax(0,1fr))}table{font-size:13px}.sizes button{grid-template-columns:76px minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:700px){.now{flex-direction:column;gap:4px}}
