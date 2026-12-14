@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id),$$=(q,r=document)=>[...r.querySelectorAl
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const won=n=>n.toLocaleString("ko-KR")+"원";
 // 이 가격부터 시작한다는 표시
-const from=n=>n.toLocaleString("ko-KR")+"~원";
+const from=n=>`₩ ${n.toLocaleString("ko-KR")} ~`;
 // 받침에 맞는 조사 붙이기
 const josa=(w,a,b)=>{const c=w.charCodeAt(w.length-1)-44032;return w+(c>=0&&c%28?a:b)};
 const MALL="https://kabobed.com/product/detail.html?product_no=";
@@ -50,12 +50,13 @@ const replay=(el,c)=>{el.classList.remove(c);void el.offsetWidth;el.classList.ad
 // 첫 화면 맨 위에 보여 주는 판재. 자동으로 넘어가도 내가 고른 판재와 가격은 그대로
 const hero=$("chips").closest(".hero");
 let heroId=S.board;
+const noteOf=b=>b.note||`${b.feel==="쿠션"?"폭신한 쿠션형":"단단한 판"}, ${b.from}`;
 function show(id,quiet){
  const b=B(id);hero.style.setProperty("--old",`url(images/board-${heroId}.webp)`);heroId=id;hero.style.setProperty("--tex",`url(images/board-${id}.webp)`);
  $("pickName").textContent=b.n;$("pickText").textContent=b.t;
  const model=ALL.find(x=>x.id===b.bed),a=$("heroBed");a.href="#"+model.id;a.lastElementChild.textContent=`${model.c} 침대 보기`;
  a.firstElementChild.style.cssText=cell("hero-beds",row(id),4,4);a.firstElementChild.setAttribute("aria-label",`${model.c} 침대`);
- $("discNote").textContent=`${b.feel==="쿠션"?"폭신한 쿠션형":"단단한 판"}, ${b.from}`;
+ $("discNote").textContent=noteOf(b);
  $$("#chips [data-b]").forEach(e=>e.setAttribute("aria-pressed",e.dataset.b===id));
  const c=$("chips"),on=c.querySelector(`[data-b="${id}"]`);c.scrollTo({left:on.offsetLeft-c.offsetLeft-(c.clientWidth-on.offsetWidth)/2,behavior:quiet?"auto":"smooth"});
  if(!quiet){replay(a.firstElementChild,"drop");replay($("disc"),"pour")}
@@ -77,8 +78,10 @@ function autoNext(){
  setTimeout(()=>warm(nextId()),1500);
  timer=setTimeout(()=>{if(!document.hidden&&heroSeen&&hero.offsetParent&&!document.querySelector("dialog[open]")&&!$("chips").matches(":hover"))show(nextId());autoNext()},STEP);
 }
-// 판재마다 설명 길이가 달라도 아래 내용이 밀리지 않게 가장 긴 글의 높이로 맞춤
-const hold=()=>{const p=$("pickText"),t=p.textContent;p.style.minHeight="";let h=0;for(const b of BOARDS){p.textContent=b.t;h=Math.max(h,p.offsetHeight)}p.textContent=t;if(h)p.style.minHeight=h+"px"};
+// 판재마다 이름과 설명 길이가 달라도 아래 내용이 밀리지 않게 가장 긴 글의 높이로 맞춤
+const hold=()=>{const p=$("pickText"),n=$("pickName"),d=$("discNote"),l=n.parentNode,old=B(heroId);p.style.minHeight=l.style.minHeight="";let h=0,k=0;
+ const put=b=>{p.textContent=b.t;n.textContent=b.n;d.textContent=noteOf(b)};for(const b of BOARDS){put(b);h=Math.max(h,p.offsetHeight);k=Math.max(k,l.offsetHeight)}
+ put(old);if(h)p.style.minHeight=h+"px";if(k)l.style.minHeight=k+"px"};
 addEventListener("resize",hold);document.fonts?.ready.then(hold);
 $("autoBtn").onclick=()=>{stopped=!stopped;autoNext()};
 new IntersectionObserver(v=>{heroSeen=v.at(-1).isIntersecting},{threshold:.25}).observe(hero);
@@ -107,13 +110,22 @@ function drawBeds(){
  let L=ALL.filter(x=>x.type==="bed").map(x=>({x,f:cheapest(x,z,S.kind)})).filter(o=>o.f).map(o=>({...o,p:quote(o.f,z)}));
  L=L.filter(o=>(S.max>=1300||o.p<=S.max*1e4)&&(!q||(o.x.c+o.x.t+o.x.f.map(f=>f.n+f.m+(f.col||[]).map(c=>c[0]).join()).join()).toLowerCase().includes(q)));
  if(S.sort)L.sort((a,b)=>S.sort==="low"?a.p-b.p:b.p-a.p);
- const miss=fits(z,S.board)?"":` ${josa(B().n,"은","는")} ${SIZES[z]} 사이즈에 없어 황토아이르 가격으로 보여 드려요.`;
+ const miss=fits(z,S.board)?"":`. ${josa(B().n,"은","는")} ${SIZES[z]} 사이즈에 없어 황토아이르 가격으로 보여 드려요.`;
  $("fCount").textContent=(L.length?`${SIZES[z]} 침대 ${L.length}종`:"조건에 맞는 침대가 없어요. 예산이나 마감을 넓혀 보세요.")+(L.length?miss:"");
  $("fMaxOut").textContent=S.max>=1300?"제한 없음":`${S.max.toLocaleString()}만 원까지`;
+ pick("bedChips","bedPick",id=>fits(z,id));
  $("bedGrid").innerHTML=L.map(o=>card(o.x,o.f,z)).join("");
 }
 function drawSofas(){
- $("sofaGrid").innerHTML=ALL.filter(x=>x.type==="sofa").map(x=>({x,f:x.f.find(f=>!S.sofa||(S.sofa==="평상형"?f.sku["평상형"]:f.k===S.sofa&&!f.sku["평상형"]))})).filter(o=>o.f).map(o=>card(o.x,o.f,firstSize(o.f))).join("");
+ const L=ALL.filter(x=>x.type==="sofa").map(x=>({x,f:x.f.find(f=>!S.sofa||(S.sofa==="평상형"?f.sku["평상형"]:f.k===S.sofa&&!f.sku["평상형"]))})).filter(o=>o.f);
+ const has=id=>L.filter(o=>fits(table(o.f,firstSize(o.f)),id)).length;pick("sofaChips","sofaPick",has);
+ const miss=L.length-has(S.board);$("sNote").textContent=`쇼파 ${L.length}종`+(miss?`. ${josa(B().n,"은","는")} 평상형 ${miss}종에 없어 황토아이르 가격으로 보여 드려요.`:"");
+ $("sofaGrid").innerHTML=L.map(o=>card(o.x,o.f,firstSize(o.f))).join("");
+}
+// 목록 위의 판재 고르기. 지금 사이즈에 없는 판재는 누를 수 없음
+function pick(chipsId,textId,ok){
+ $$("[data-b]",$(chipsId)).forEach(e=>{e.disabled=!ok(e.dataset.b);e.title=e.disabled?"이 사이즈에는 없는 판재예요":""});
+ $(textId).textContent=`${B().n}, ${B().note||(B().feel==="쿠션"?"폭신한 쿠션형":"단단한 판")}`;
 }
 function drawStone(){
  const b=B(),d=ADD.Q[b.id]*.8;
@@ -257,6 +269,6 @@ function route(){
 }
 addEventListener("hashchange",route);
 history.scrollRestoration="manual";
-$("chips").innerHTML=$("boxChips").innerHTML=chips();
+$("chips").innerHTML=$("boxChips").innerHTML=$("bedChips").innerHTML=$("sofaChips").innerHTML=chips();
 drawFilter();drawMattress();drawRegion();setBoard(S.board,true);route();
 }
