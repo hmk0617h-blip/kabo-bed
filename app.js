@@ -139,6 +139,19 @@ function drawSlabs(){
  $$("#slabs i").forEach(i=>seen.observe(i));
 }
 
+// ── 공식몰 상세정보 ──
+// 고른 사이즈의 공식몰 상품번호 상세페이지를 그대로 쓰고, 판재·보료 설명은 고른 것의 칸만 보여 줌
+const KB="https://kabobed.com";
+const dpic=(k,a=0,b)=>{const[u,h]=DI[k],H=b!=null?b-a:h;return H?`<div class="dp" style="aspect-ratio:840/${H}"><img src="${KB+u}" alt="" loading="lazy" decoding="async"${a?` style="margin-top:-${(a/8.4).toFixed(3)}%"`:""}></div>`:`<img class="dp" src="${KB+u}" alt="" loading="lazy" decoding="async">`};
+const dvid=u=>`<div class="dv"><iframe src="${esc(u)}" title="제품 영상" loading="lazy" allow="autoplay; fullscreen; picture-in-picture"></iframe></div>`;
+function detailParts(pid,board,bor){
+ const L=DETAIL[pid];if(!L)return null;
+ const want=w=>w.split(" ").some(v=>v===board||v===bor);let hasBoard=false,hasBor=false;
+ const out=L.map(k=>{if(k<0)return dvid(DV[-1-k]);const c=DCUT[k];if(!c)return k===DNAT?"\u0000":dpic(k);
+  return c.filter(([w])=>want(w)).map(([w,a,b])=>{if(/^(PT|GT)/.test(w))hasBor=true;else hasBoard=true;return dpic(k,a,b)}).join("")});
+ return{html:out.map(v=>v==="\u0000"?(hasBoard?dpic(DNAT):""):v).join(""),hasBoard,hasBor};
+}
+
 // ── 상세 ──
 let now=null; // {x, f, size, col, bor, pics}
 const photos=(pic,first)=>{if(pic[0]==="mplus")return pic.map(f=>`background:url(images/${f}.webp) center/cover`);const a=Array.from({length:pic[2]},(_,i)=>i);if(first>0)a.unshift(...a.splice(first,1));return a.map(i=>cell(pic[0],pic[1]+i))};
@@ -150,7 +163,7 @@ const sizeDim=(f,z)=>f.dims?.[z];
 const room={w:320,d:360};
 function open(x){
  const f=x.type==="bed"?(x.f.find(f=>f.sku[S.size]&&(!S.kind||f.k===S.kind))||x.f[0]):x.f[0];
- now={x,f,size:f.sku[S.size]?S.size:f.sku.Q?"Q":firstSize(f),bor:"",col:0,shape:0,picked:false};
+ now={x,f,size:f.sku[S.size]?S.size:f.sku.Q?"Q":firstSize(f),bor:"",col:0,shape:0,picked:false,dkey:"",dnode:null,dopen:false};
  now.col=f.mc??-1;drawDetail(true);
 }
 function drawDetail(fresh){
@@ -164,6 +177,8 @@ function drawDetail(fresh){
  const same=ALL.filter(y=>y.type===x.type&&y.id!==x.id&&y.f.some(v=>v.k===f.k&&(!bed||v.sku[now.size]))).map(y=>({y,v:bed?cheapest(y,now.size,f.k):y.f.find(v=>v.k===f.k)})).map(o=>({...o,g:Math.abs(quote(o.v,bed?now.size:firstSize(o.v))-quote(f,now.size))})).sort((a,c)=>a.g-c.g).slice(0,4);
  const size=sizeDim(f,now.size),dim=parse(size),focus=document.activeElement?.id;
  const shape=f.shape?.z.includes(now.size)?f.shape:null,form=shape&&shape.v[now.shape].split("(");
+ const pid=f.sku[now.size][0],dp=detailParts(pid,id,now.bor),dkey=`${pid}|${id}|${now.bor}`;
+ const dnote=dp&&[!dp.hasBoard&&`${josa(b.n,"은","는")} 공식몰 상세페이지에 설명이 없어요.`,!dp.hasBor&&`${BORYO_INFO[now.bor][0]} 보료는 공식몰 상세페이지에 설명이 없어요.`].filter(Boolean).join(" ");
  const text=`가보 ${now.name} / ${f.n} / ${sn(now.size)}${col?` / ${col[0]}`:""}${form?` / ${form[0]}`:""} / 판재 ${b.n} / 보료 ${BORYO_INFO[now.bor][0]} / ${won(p)}`;
  $("p-detail").innerHTML=`<section class="detail">
  <p class="crumb"><a href="#${bed?"beds":"sofas"}">${bed?"침대":"쇼파"}</a> / ${esc(x.c)}</p>
@@ -183,6 +198,7 @@ function drawDetail(fresh){
  <section class="band"><div class="pair">
  <div><h2>${sp.length>1?"사이즈별 가격":"가격"}</h2><div class="sizes" id="sizeBars">${sp.map(([k,v,u])=>`<button type="button" data-v="${k}" aria-pressed="${k===now.size}" style="--p:${(v/mx*100).toFixed(1)}%">${esc(sn(k))}<span>${won(v)}</span></button>`).join("")}</div></div>
  <div><h2>제품 정보</h2><dl class="spec">${f.m?`<div><dt>소재</dt><dd>${esc(f.m)}</dd></div>`:""}${size?`<div><dt>규격 (${esc(sn(now.size))})</dt><dd>${esc(size)} mm</dd></div>`:""}${f.x?`<div><dt>구성</dt><dd>${esc(f.x)}</dd></div>`:""}<div><dt>무상 A/S</dt><dd>히터 10년</dd></div><div><dt>상담</dt><dd><a href="tel:0800106622">080-010-6622</a></dd></div></dl></div></div></section>
+ ${dp?`<section class="band dsec" id="dsec"><div class="head"><h2>상세정보</h2><p>공식몰 ${esc(x.c)} ${esc(f.n)} ${esc(sn(now.size))} 상세페이지예요. 판재와 보료 설명은 고른 ${esc(b.n)}, ${esc(BORYO_INFO[now.bor][0])} 보료에 맞는 부분만 보여 드려요.${dnote?" "+esc(dnote):""}</p></div><div class="dpage" id="dpage"></div><div class="dmore"><button type="button" id="dmore"></button><a href="${MALL+pid}" target="_blank" rel="noopener">공식몰 상세페이지 전체 보기</a></div></section>`:""}
  ${bed&&dim?`<section class="band tint"><div class="head"><h2>방에 놓아보기</h2><p>${esc(sn(now.size))} 규격 ${dim[0]}×${dim[1]}cm를 실제 비율로 그렸습니다.</p></div><div class="room"><div><label for="rw">방 폭 <output id="rwO"></output><input id="rw" type="range" min="200" max="600" step="10" value="${room.w}"></label><label for="rd">방 깊이 <output id="rdO"></output><input id="rd" type="range" min="240" max="600" step="10" value="${room.d}"></label><p id="rText" role="status"></p></div><div class="floor" id="floor"><div>${esc(x.c)} ${esc(sn(now.size))}</div></div></div></section>`:""}
  <section class="band"><div class="head"><h2>비슷한 가격의 ${esc(f.k)} ${bed?"침대":"쇼파"}</h2></div><div class="grid">${same.map(o=>card(o.y,o.v,bed?now.size:firstSize(o.v))).join("")}</div></section>`;
  const again=()=>drawDetail();
@@ -195,6 +211,11 @@ function drawDetail(fresh){
  $("copy").onclick=async e=>{const k=e.currentTarget;try{await navigator.clipboard.writeText(text);k.textContent="복사했어요"}catch{if(!$("copyText")){k.parentElement.insertAdjacentHTML("afterend",`<textarea id="copyText" readonly aria-label="선택 내용"></textarea>`);$("copyText").value=text}$("copyText").select()}};
  if(bed&&dim){const d=()=>{const w=+$("rw").value,h=+$("rd").value;room.w=w;room.d=h;$("rwO").textContent=w+"cm";$("rdO").textContent=h+"cm";const fl=$("floor"),side=Math.round((w-dim[0])/2),foot=Math.round(h-dim[1]);fl.style.aspectRatio=w+"/"+h;fl.style.maxWidth=Math.round(440*Math.min(1,w/h))+"px";fl.firstElementChild.style.cssText=`width:${dim[0]/w*100}%;height:${dim[1]/h*100}%`;
   $("rText").innerHTML=side<0||foot<0?"이 방에는 들어가지 않아요.":`양옆으로 <b>${side}cm</b>씩, 발치에 <b>${foot}cm</b>가 남아요.${side<50?" 한쪽 벽에 붙이면 반대쪽이 "+side*2+"cm로 넓어져요.":""}`};$("rw").oninput=$("rd").oninput=d;d()}
+ // 같은 상세 내용이면 이미 불러온 그림과 영상을 그대로 다시 씀
+ if(dp){if(now.dkey!==dkey||!now.dnode){now.dkey=dkey;now.dnode=document.createElement("div");now.dnode.className="dpage";now.dnode.innerHTML=dp.html}
+  const pg=now.dnode,mb=$("dmore");$("dpage").replaceWith(pg);pg.id="dpage";
+  const set=()=>{pg.classList.toggle("open",now.dopen);mb.textContent=now.dopen?"상세정보 접기":"상세정보 펼쳐보기";mb.setAttribute("aria-expanded",now.dopen)};set();
+  mb.onclick=()=>{now.dopen=!now.dopen;set();if(!now.dopen)$("dsec").scrollIntoView({block:"start"})}}
  if(!fresh&&focus&&$(focus))$(focus).focus({preventScroll:true});
 }
 function syncSize(v){S.size=v;drawFilter();drawBeds();if(now)drawDetail()}
