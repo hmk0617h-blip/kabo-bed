@@ -141,8 +141,9 @@ function drawSlabs(){
 
 // ── 공식몰 상세정보 ──
 // 고른 사이즈의 공식몰 상품번호 상세페이지를 그대로 쓰고, 판재·보료 설명은 고른 것의 칸만 보여 줌
+// 그림에 원래 크기를 적어 두어야 잘라 보이는 칸도 화면에 들어올 때 불러옴
 const KB="https://kabobed.com";
-const dpic=(k,a=0,b)=>{const[u,h]=DI[k],H=b!=null?b-a:h;return H?`<div class="dp" style="aspect-ratio:840/${H}"><img src="${KB+u}" alt="" loading="lazy" decoding="async"${a?` style="margin-top:-${(a/8.4).toFixed(3)}%"`:""}></div>`:`<img class="dp" src="${KB+u}" alt="" loading="lazy" decoding="async">`};
+const dpic=(k,a=0,b)=>{const[u,h]=DI[k],H=b!=null?b-a:h;return H?`<div class="dp" style="aspect-ratio:840/${H}"><img src="${KB+u}" width="840" height="${h}" alt="" loading="lazy" decoding="async"${a?` style="margin-top:-${(a/8.4).toFixed(3)}%"`:""}></div>`:`<img class="dp" src="${KB+u}" alt="" loading="lazy" decoding="async">`};
 const dvid=u=>`<div class="dv"><iframe src="${esc(u)}" title="제품 영상" loading="lazy" allow="autoplay; fullscreen; picture-in-picture"></iframe></div>`;
 function detailParts(pid,board,bor){
  const L=DETAIL[pid];if(!L)return null;
