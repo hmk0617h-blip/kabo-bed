@@ -236,3 +236,25 @@ h2 small{display:block;font-size:26px;font-weight:700;color:var(--acc);margin-bo
 .buy-t{font-size:24px;font-weight:700;color:#F3EFE8;text-decoration:none;font-variant-numeric:tabular-nums;white-space:nowrap}
 .buy-b{display:flex;align-items:center;justify-content:center;height:64px;padding:0 40px;background:var(--acc);color:#fff;font-size:26px;font-weight:800;letter-spacing:-.03em;text-decoration:none;white-space:nowrap}
 html{scroll-padding-top:40px}
+
+/* 6차: 가보 문구, 성적서, 후기 */
+.say{margin-top:70px;padding:6px 0 10px 30px;border-left:6px solid var(--acc)}
+.say span{display:block;font-size:19px;font-weight:700;letter-spacing:.12em;color:var(--acc)}
+.say b{display:block;font-size:104px;font-weight:900;letter-spacing:-.065em;line-height:1.06;margin:14px 0 0 -4px}
+.say p{font-size:26px;line-height:1.6;color:var(--body);margin-top:26px;max-width:640px}
+.say+h2.sub2{margin-top:90px}
+.cert{display:grid;grid-template-columns:300px 1fr;gap:40px;align-items:center;margin-top:70px;padding-top:40px;border-top:3px solid var(--ink)}
+.cert .ph{background:#fff;border:1px solid var(--line)}
+.cert img{width:300px;display:block}
+.cert i{font-style:normal;font-size:19px;font-weight:700;color:var(--acc);letter-spacing:.04em}
+.cert h3{font-size:42px;font-weight:800;letter-spacing:-.04em;margin:8px 0 18px;line-height:1.2}
+.cts.light{border:0;border-top:1px solid var(--line);padding:0}
+.cts.light div{grid-template-columns:140px 1fr}
+.rvs{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:56px}
+.rv{background:var(--card);border:1px solid var(--line);padding:26px 26px 24px;display:flex;flex-direction:column}
+.rv-s{font-size:22px;letter-spacing:3px;color:var(--acc)}
+.rv blockquote{font-size:24px;line-height:1.6;color:var(--ink);font-weight:500;margin:14px 0 24px;flex:1}
+.rv figcaption{border-top:1px solid var(--line);padding-top:14px;font-size:19px;color:var(--mute);line-height:1.5}
+.rv figcaption b{color:var(--ink);font-weight:700;margin-right:10px}
+.rv figcaption em{display:block;font-style:normal;margin-top:2px}
+.foot em{display:block;font-style:normal;font-size:24px;font-weight:800;letter-spacing:-.03em;color:#F3EFE8;margin-bottom:14px}
