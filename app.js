@@ -226,7 +226,7 @@ function drawMattress(){
  <div class="conf"><h1>엠플러스</h1><p>온수가 도는 세 겹 폼 매트리스. 프레임은 포함되지 않습니다.</p>
  <div class="opt"><h3>사이즈<span>${z.d} mm</span></h3><div class="seg" id="mSize"></div></div>
  <div class="opt"><h3>속 구성</h3><div class="seg" id="mOpt"></div></div>
- <div class="sum" aria-live="polite"><s>${won(full)}</s>20% 할인<b>${won(Math.round(full*.8))}</b><a class="btn" href="${MALL+z.id}" target="_blank" rel="noopener">공식몰에서 구매하기</a><div class="two"><a href="tel:0800106622">전화 상담</a><a href="#stores">매장에서 보기</a></div></div></div>`;
+ <div class="sum" aria-live="polite"><s>${won(full)}</s>20% 할인<b>${won(Math.round(full*.8))}</b><a class="btn" href="${MALL+z.id}" target="_blank" rel="noopener">공식몰에서 구매하기</a><div class="two"><a href="tel:15887998">전화 상담</a><a href="#stores">매장에서 보기</a></div></div></div>`;
  seg($("mSize"),MPLUS.sizes.map((v,i)=>[String(i),v.n]),String(m.s),v=>{m={s:+v,o:0};drawMattress()});
  seg($("mOpt"),z.o.map((v,i)=>[String(i),v[0]+(v[1]?` +${v[1]*.8/1e4}만`:"")]),String(m.o),v=>{m.o=+v;drawMattress()});
 }

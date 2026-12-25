@@ -103,7 +103,7 @@ header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:clam
 table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:14px 10px 14px 0;border-bottom:1px solid var(--rule)}th{font-size:14px;color:var(--soft)}
 
 .stores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:40px}.stores li{padding:20px 0;border-top:1px solid var(--rule)}.stores h3{font-size:19px}.stores p{color:var(--soft);font-size:15px;margin:4px 0 6px}.stores a{display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:5px;margin-right:20px}
-.calls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.calls a{background:var(--deep);color:#fff;padding:22px}.calls span{font-size:14px;display:block}.calls b{font-size:clamp(19px,1.8vw,24px);color:var(--acc);white-space:nowrap}
+.calls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.calls a{background:var(--deep);color:#fff;padding:22px}.calls span{font-size:14px;display:block}.calls b{font-size:clamp(19px,1.8vw,24px);color:var(--acc);white-space:nowrap}
 .faq{columns:2;column-gap:48px}.faq details{break-inside:avoid;border-top:1px solid rgb(0 0 0/.2)}.faq summary{cursor:pointer;font-weight:700;padding:16px 28px 16px 0;list-style:none;position:relative}.faq summary::-webkit-details-marker{display:none}.faq summary::after{content:"+";position:absolute;right:4px;top:12px;font-size:22px;font-weight:400}.faq [open] summary::after{content:"−"}.faq p{padding-bottom:18px;max-width:38em}
 
 .detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,410px);gap:20px clamp(24px,3.4vw,56px);padding:20px var(--gut) clamp(48px,6vw,80px);max-width:calc(var(--max) + 2*var(--gut));margin-inline:auto;align-items:start}
@@ -144,7 +144,7 @@ dialog{border:0;padding:0;max-width:none;color:var(--text)}dialog::backdrop{back
 }
 @media(max-width:900px){
  .detail{grid-template-columns:minmax(0,1fr)}.conf{position:static}.pair,.room{grid-template-columns:minmax(0,1fr)}
- .filter fieldset,.filter fieldset+fieldset{grid-column:1/-1}.calls{grid-template-columns:repeat(2,minmax(0,1fr))}.boryo{grid-template-columns:repeat(2,minmax(0,1fr))}.boryo div{min-height:150px}
+ .filter fieldset,.filter fieldset+fieldset{grid-column:1/-1}.calls{grid-template-columns:repeat(2,minmax(0,1fr))}.calls a:first-child{grid-column:1/-1}.boryo{grid-template-columns:repeat(2,minmax(0,1fr))}.boryo div{min-height:150px}
  .foot{grid-template-columns:1fr 1fr}.foot>div{grid-column:1/-1}
 }
 @media(max-width:760px){
