@@ -16,7 +16,7 @@ const BOARDS=[
 {id:"garnet",n:"보석가넷",feel:"단단",from:"브라질",t:"붉은 매화가 핀 듯해 매화옥이라고도 부르는 브라질 원석입니다. 보석감별서를 갖추고 있습니다.",bed:"bed-728"},
 {id:"chil",n:"영양칠보석",sub:"七寶石",feel:"단단",from:"경북 영양 일월산",t:"경북 영양 일월산의 역암입니다. 흑, 적, 갈, 홍, 회색 등 일곱 가지 빛깔을 지녔습니다.",bed:"bed-728"}
 ];
-// photos: 칸을 꽉 채우는 사진(images/best-번호.webp)이 있는 침대
+// photos: 칸을 꽉 채우는 사진(images/hd/best-번호.webp)이 있는 침대
 const BEST={beds:["757","716","103","804"],photos:["757","716","103","804"],sofas:["S711","772","770","6650"]};
 
 const MPLUS={pic:["mplus","mplus-2","mplus-3","mplus-4","mplus-5","mplus-6","mplus-7","mplus-8"],sizes:[

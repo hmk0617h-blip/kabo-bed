@@ -141,13 +141,16 @@ function drawSlabs(){
 
 // ── 상세 ──
 let now=null; // {x, f, size, col, bor, pics}
-const photos=(pic,first)=>{if(pic[0]==="mplus")return pic.map(f=>`background:url(images/${f}.webp) center/cover`);const a=Array.from({length:pic[2]},(_,i)=>i);if(first>0)a.unshift(...a.splice(first,1));return a.map(i=>cell(pic[0],pic[1]+i))};
-// 고화질 사진이 있는 침대: 고화질을 앞에, 묶음 사진에만 있는 칸은 뒤에, 흰 바탕 사진은 맨 뒤에
-const hdOf=(x,f)=>x.type==="bed"&&HD[`${x.c}/${x.f.indexOf(f)}`];
+const photos=(pic,first)=>{if(pic[0]==="mplus")return pic.map(f=>`background:url(images/${f}.webp) center/cover`);const a=Array.from({length:pic[2]},(_,i)=>i);if(first>0)a.unshift(...a.splice(first,1));return a.map(i=>low(pic[0],pic[1]+i))};
+// 고화질이 없는 사진은 한 장씩 images/low에 있음
+const low=(file,i)=>`background:url(images/low/${file}-${i}.webp) center/cover no-repeat`;
+// 고화질 사진이 있는 침대와 쇼파: 고화질을 앞에, 고화질이 없는 칸(다른 색 등)은 뒤에. 흰 바탕 사진(0번 칸)은 색 고르기에 쓰일 때만 남김
+const hdOf=(x,f)=>HD[`${x.type==="bed"?"":"쇼파 "}${x.c}/${x.f.indexOf(f)}`];
 const hdPic=k=>`background:url(images/hd/${k}.webp) ${HDP[k][0]}% ${HDP[k][1]}%/cover no-repeat;--r:${HDP[k][2]}`;
 const bedPhotos=(x,f,shot)=>{const h=hdOf(x,f);if(!h)return photos(f.pic,typeof shot==="number"?shot:0);
- const c=h.c||{},all=[...(h.add||[]),...Object.values(c)],rest=Array.from({length:f.pic[2]},(_,i)=>i).filter(i=>!c[i]);if(rest[0]===0)rest.push(rest.shift());
- const first=shot==null?h.lead:c[shot]||shot;return[...new Set([first,...all,...rest])].map(k=>typeof k==="number"?cell(f.pic[0],f.pic[1]+k):hdPic(k))};
+ const c=h.c||{},all=[...(h.add||[]),...Object.values(c)],rest=lowCells(f,h);
+ const first=shot==null?h.lead:c[shot]||shot;return[...new Set([first,...all,...(h.more||[]),...rest])].map(k=>typeof k==="number"?low(f.pic[0],f.pic[1]+k):hdPic(k))};
+const lowCells=(f,h)=>Array.from({length:f.pic[2]},(_,i)=>i).filter(i=>!h.c?.[i]&&(i||(f.col||[]).some(v=>v[1]===0&&!h.col?.[v[0]])));
 const shotOf=(x,f,col)=>col&&(hdOf(x,f)?.col?.[col[0]]??col[1]);
 const mosaic=(pics,name,board)=>{const wide=pics[0].includes("images/hd/"),fill=board&&pics.length>1&&(pics.length-(wide?1:0))%3?`<button type="button" class="mat" data-board aria-label="판재 바꾸기"><span>선택한 판재<br>${esc(B().n)}</span></button>`:"";
  return`<div class="mosaic${wide?" wide":pics.length<2?" one":""}">${pics.map((p,i)=>`<button type="button" data-pic="${i}" aria-label="${esc(name)} 사진 ${i+1} 크게 보기"><span class="s" style="${i?p.replace("images/hd/","images/hd/s/"):p}"></span></button>`).join("")}${fill}</div>`};
