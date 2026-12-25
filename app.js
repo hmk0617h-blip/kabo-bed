@@ -40,7 +40,7 @@ const card=(x,f,size)=>{const p=quote(f,size),alt=x.f.length>1?x.f.map(v=>v.n).j
  return`<a class="card" href="#${x.id}"><span class="tile"><span class="cut" role="img" aria-label="${esc(x.c+" "+f.n)}" style="${cutStyle(x.type,f.cut)}"></span></span><h3>${esc(x.c)}<small>${esc(alt)}</small></h3><p>${esc(x.t)}</p><p class="won"><small>${esc(SIZES[size]||size)}</small>${from(p)}</p><span class="dots">${(f.col||[]).map(c=>`<i style="--c:${paint(c[0])}" title="${esc(c[0])}"></i>`).join("")}</span></a>`};
 // 첫 화면 베스트: 사진이 칸을 꽉 채우는 카드
 const bigCard=c=>{const x=find("bed",c),z=x.f.some(f=>f.sku.Q)?"Q":"SS",f=cheapest(x,z);
- return`<a class="bed" href="#${x.id}"><span class="fill"><i role="img" aria-label="${esc(x.c)} 침대" style="${BEST.photos.includes(c)?`background-image:url(images/best-${c}.webp)`:cutStyle("bed",f.cut)}"></i></span><span class="cap2"><b>${esc(x.c)}<small>${esc(x.f.map(v=>v.n).join(", "))}</small></b><span class="won"><small>${SIZES[z]}</small>${from(quote(f,z))}</span></span></a>`};
+ return`<a class="bed" href="#${x.id}"><span class="fill"><i role="img" aria-label="${esc(x.c)} 침대" style="${BEST.photos.includes(c)?`background-image:url(images/hd/best-${c}.webp)`:cutStyle("bed",f.cut)}"></i></span><span class="cap2"><b>${esc(x.c)}<small>${esc(x.f.map(v=>v.n).join(", "))}</small></b><span class="won"><small>${SIZES[z]}</small>${from(quote(f,z))}</span></span></a>`};
 const find=(list,c)=>ALL.find(x=>x.type===list&&x.c===c);
 const firstSize=f=>Object.keys(f.sku)[0];
 
@@ -142,22 +142,30 @@ function drawSlabs(){
 // ── 상세 ──
 let now=null; // {x, f, size, col, bor, pics}
 const photos=(pic,first)=>{if(pic[0]==="mplus")return pic.map(f=>`background:url(images/${f}.webp) center/cover`);const a=Array.from({length:pic[2]},(_,i)=>i);if(first>0)a.unshift(...a.splice(first,1));return a.map(i=>cell(pic[0],pic[1]+i))};
-const mosaic=(pics,name,board)=>{const fill=board&&pics.length>1&&pics.length%3?`<button type="button" class="mat" data-board aria-label="판재 바꾸기"><span>선택한 판재<br>${esc(B().n)}</span></button>`:"";
- return`<div class="mosaic${pics.length<2?" one":""}">${pics.map((p,i)=>`<button type="button" data-pic="${i}" aria-label="${esc(name)} 사진 ${i+1} 크게 보기"><span class="s" style="${p}"></span></button>`).join("")}${fill}</div>`};
+// 고화질 사진이 있는 침대: 고화질을 앞에, 묶음 사진에만 있는 칸은 뒤에, 흰 바탕 사진은 맨 뒤에
+const hdOf=(x,f)=>x.type==="bed"&&HD[`${x.c}/${x.f.indexOf(f)}`];
+const hdPic=k=>`background:url(images/hd/${k}.webp) ${HDP[k][0]}% ${HDP[k][1]}%/cover no-repeat;--r:${HDP[k][2]}`;
+const bedPhotos=(x,f,shot)=>{const h=hdOf(x,f);if(!h)return photos(f.pic,typeof shot==="number"?shot:0);
+ const c=h.c||{},all=[...(h.add||[]),...Object.values(c)],rest=Array.from({length:f.pic[2]},(_,i)=>i).filter(i=>!c[i]);if(rest[0]===0)rest.push(rest.shift());
+ const first=shot==null?h.lead:c[shot]||shot;return[...new Set([first,...all,...rest])].map(k=>typeof k==="number"?cell(f.pic[0],f.pic[1]+k):hdPic(k))};
+const shotOf=(x,f,col)=>col&&(hdOf(x,f)?.col?.[col[0]]??col[1]);
+const mosaic=(pics,name,board)=>{const wide=pics[0].includes("images/hd/"),fill=board&&pics.length>1&&(pics.length-(wide?1:0))%3?`<button type="button" class="mat" data-board aria-label="판재 바꾸기"><span>선택한 판재<br>${esc(B().n)}</span></button>`:"";
+ return`<div class="mosaic${wide?" wide":pics.length<2?" one":""}">${pics.map((p,i)=>`<button type="button" data-pic="${i}" aria-label="${esc(name)} 사진 ${i+1} 크게 보기"><span class="s" style="${i?p.replace("images/hd/","images/hd/s/"):p}"></span></button>`).join("")}${fill}</div>`};
 const parse=d=>{const m=d&&d.match(/^(\d+)\(W\) × (\d+)\(D\)/);return m&&[+m[1]/10,+m[2]/10]};
 // 고른 사이즈의 규격. 공식몰 상품 페이지에 적힌 값만 쓰고, 없으면 규격 칸을 그리지 않음
 const sizeDim=(f,z)=>f.dims?.[z];
 const room={w:320,d:360};
+const firstCol=(x,f)=>hdOf(x,f)?.mc??f.mc??-1;
 function open(x){
  const f=x.type==="bed"?(x.f.find(f=>f.sku[S.size]&&(!S.kind||f.k===S.kind))||x.f[0]):x.f[0];
  now={x,f,size:f.sku[S.size]?S.size:f.sku.Q?"Q":firstSize(f),bor:"",col:0,shape:0,picked:false};
- now.col=f.mc??-1;drawDetail(true);
+ now.col=firstCol(x,f);drawDetail(true);
 }
 function drawDetail(fresh){
  const{x,f}=now,bed=x.type==="bed",t=table(f,now.size),id=usable(t,S.board),b=B(id),cushion=b.feel==="쿠션";
  const bors=Object.keys(BORYO[t]).filter(k=>cushion?k==="Soft":k!=="Soft");if(!bors.includes(now.bor))now.bor=bors[0];
- const[p,full]=price(f,now.size,id,now.bor),col=f.col&&f.col[now.col],shot=col&&col[1]!=null?col[1]:0;
- now.pics=photos(f.pic,now.picked?shot:0);now.name=`${x.c} ${bed?"침대":"쇼파"}`;
+ const[p,full]=price(f,now.size,id,now.bor),col=f.col&&f.col[now.col],shot=shotOf(x,f,col);
+ now.pics=bedPhotos(x,f,now.picked?shot:null);now.name=`${x.c} ${bed?"침대":"쇼파"}`;
  const sizes=Object.keys(SIZES).filter(k=>f.sku[k]).concat(Object.keys(f.sku).filter(k=>!SIZES[k])),sn=k=>SIZES[k]||k;
  const off=sizes.filter(k=>k!==now.size&&!fits(table(f,k),S.board));
  const sp=sizes.filter(k=>!off.includes(k)).map(k=>{const u=usable(table(f,k),S.board);return[k,price(f,k,u,now.bor in BORYO[table(f,k)]&&(B(u).feel==="쿠션")===(now.bor==="Soft")?now.bor:baseBor(u))[0],u]}),mx=Math.max(...sp.map(v=>v[1]));
@@ -170,7 +178,7 @@ function drawDetail(fresh){
  ${mosaic(now.pics,now.name,true)}
  <div class="conf"><h1>${esc(x.c)}</h1><p>${esc(x.t)}</p>
  ${x.f.length>1?`<div class="opt"><h3>마감</h3><div class="seg" id="oFin"></div></div>`:""}
- ${f.col?`<div class="opt"><h3>색상<span>${col?esc(col[0])+(col[1]==null&&now.picked?" (이 색 사진은 없어요)":""):"골라 주세요"}</span></h3><div class="col" id="oCol">${f.col.map((c,i)=>`<button type="button" id="col${i}" data-i="${i}" aria-pressed="${i===now.col}" aria-label="${esc(c[0])}" title="${esc(c[0])}"><i style="--c:${paint(c[0])}"></i></button>`).join("")}</div></div>`:""}
+ ${f.col?`<div class="opt"><h3>색상<span>${col?esc(col[0])+(shot==null&&now.picked?" (이 색 사진은 없어요)":""):"골라 주세요"}</span></h3><div class="col" id="oCol">${f.col.map((c,i)=>`<button type="button" id="col${i}" data-i="${i}" aria-pressed="${i===now.col}" aria-label="${esc(c[0])}" title="${esc(c[0])}"><i style="--c:${paint(c[0])}"></i></button>`).join("")}</div></div>`:""}
  <div class="opt"><h3>사이즈<span>${dim?`폭 ${dim[0]} × 길이 ${dim[1]}cm`:""}</span></h3><div class="seg" id="oSize"></div>${off.length?`<p class="note">${esc(josa(B().n,"은","는"))} ${esc(off.map(sn).join(", "))} 사이즈로 나오지 않아요. 다른 판재를 고르면 선택할 수 있어요.</p>`:""}</div>
  ${shape?`<div class="opt"><h3>형태<span>${esc(form[1].replace(")",""))}</span></h3><div class="seg" id="oShape"></div></div>`:""}
  <div class="opt"><h3>판재<span>${esc(b.n)}, ${cushion?"폭신함":"단단함"}</span></h3><div class="mini">${BOARDS.map((v,i)=>`<button type="button" id="b-${v.id}" data-b="${v.id}" style="--r:${i}" aria-pressed="${v.id===id}" aria-label="${esc(v.n)}" title="${esc(v.n)}"${fits(t,v.id)?"":" disabled"}></button>`).join("")}</div>${id!==S.board?`<p class="note">${esc(josa(B().n,"은","는"))} ${esc(sn(now.size))}에 없어 황토아이르로 계산했어요.</p>`:""}</div>
@@ -186,7 +194,7 @@ function drawDetail(fresh){
  ${bed&&dim?`<section class="band tint"><div class="head"><h2>방에 놓아보기</h2><p>${esc(sn(now.size))} 규격 ${dim[0]}×${dim[1]}cm를 실제 비율로 그렸습니다.</p></div><div class="room"><div><label for="rw">방 폭 <output id="rwO"></output><input id="rw" type="range" min="200" max="600" step="10" value="${room.w}"></label><label for="rd">방 깊이 <output id="rdO"></output><input id="rd" type="range" min="240" max="600" step="10" value="${room.d}"></label><p id="rText" role="status"></p></div><div class="floor" id="floor"><div>${esc(x.c)} ${esc(sn(now.size))}</div></div></div></section>`:""}
  <section class="band"><div class="head"><h2>비슷한 가격의 ${esc(f.k)} ${bed?"침대":"쇼파"}</h2></div><div class="grid">${same.map(o=>card(o.y,o.v,bed?now.size:firstSize(o.v))).join("")}</div></section>`;
  const again=()=>drawDetail();
- if(x.f.length>1)seg($("oFin"),x.f.map((v,i)=>[String(i),v.n]),String(x.f.indexOf(f)),v=>{now.f=x.f[+v];now.size=now.f.sku[now.size]?now.size:now.f.sku.Q?"Q":firstSize(now.f);now.col=now.f.mc??-1;now.picked=false;again()});
+ if(x.f.length>1)seg($("oFin"),x.f.map((v,i)=>[String(i),v.n]),String(x.f.indexOf(f)),v=>{now.f=x.f[+v];now.size=now.f.sku[now.size]?now.size:now.f.sku.Q?"Q":firstSize(now.f);now.col=firstCol(x,now.f);now.picked=false;again()});
  const pick=v=>{now.size=v;if(SIZES[v])syncSize(v);else again()};
  seg($("oSize"),sizes.map(k=>[k,sn(k),off.includes(k)]),now.size,pick);$("sizeBars").onclick=e=>{const k=e.target.closest("button");if(k)pick(k.dataset.v)};
  seg($("oBor"),bors.map(k=>[k,BORYO_INFO[k][0]+(BORYO[t][k]?` ${BORYO[t][k]>0?"+":"−"}${Math.abs(BORYO[t][k]*.8)/1e4}만`:"")]),now.bor,v=>{now.bor=v;again()});
@@ -214,7 +222,7 @@ function drawMattress(){
 
 // ── 사진 크게 보기 ──
 let shown=[],at=0,label="";
-const view=i=>{at=(i+shown.length)%shown.length;$("vPic").style.cssText=shown[at];$("vPic").setAttribute("aria-label",`${label} 사진 ${at+1}`);$("vNo").textContent=`${at+1} / ${shown.length}`};
+const view=i=>{at=(i+shown.length)%shown.length;$("vPic").style.cssText=shown[at];$("viewer").style.setProperty("--r",(shown[at].match(/--r:([\d.]+)/)||[0,1])[1]);$("vPic").setAttribute("aria-label",`${label} 사진 ${at+1}`);$("vNo").textContent=`${at+1} / ${shown.length}`};
 document.addEventListener("click",e=>{
  const b=e.target.closest("[data-pic]");if(b){const mat=b.closest("#mDetail");shown=mat?photos(MPLUS.pic,0):now.pics;label=mat?"엠플러스 매트리스":now.name;view(+b.dataset.pic);$("viewer").showModal()}
  if(e.target.closest("[data-board]"))$("boardBox").showModal();
