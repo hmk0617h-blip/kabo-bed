@@ -47,46 +47,72 @@ const firstSize=f=>Object.keys(f.sku)[0];
 
 // ── 첫 화면과 공통 ──
 const chips=()=>BOARDS.map((b,i)=>`<button type="button" data-b="${b.id}" aria-pressed="${b.id===S.board}" style="--r:${i}"><i></i>${esc(b.n)}</button>`).join("");
-const replay=(el,c)=>{el.classList.remove(c);void el.offsetWidth;el.classList.add(c)};
-// 첫 화면 맨 위에 보여 주는 판재. 자동으로 넘어가도 내가 고른 판재와 가격은 그대로
-const hero=$("chips").closest(".hero");
-let heroId=S.board;
-const noteOf=b=>b.note||`${b.feel==="쿠션"?"폭신한 쿠션형":"단단한 판"}, ${b.from}`;
-function show(id,quiet){
- const b=B(id);hero.style.setProperty("--old",`url(images/board-${heroId}.webp)`);heroId=id;hero.style.setProperty("--tex",`url(images/board-${id}.webp)`);
- $("pickName").textContent=b.n;$("pickText").textContent=b.t;
- const model=ALL.find(x=>x.id===b.bed),a=$("heroBed");a.href="#"+model.id;a.lastElementChild.innerHTML=`${esc(model.c)} ${model.type==="bed"?"침대":"쇼파"} 보기${b.other?`<small>사진 속 판재는 ${esc(b.other)}</small>`:""}`;
- a.firstElementChild.style.cssText=hdPic(b.pic);a.firstElementChild.setAttribute("aria-label",`${model.c} ${model.type==="bed"?"침대":"쇼파"}`);
- $("discNote").textContent=noteOf(b);
- $$("#chips [data-b]").forEach(e=>e.setAttribute("aria-pressed",e.dataset.b===id));
- const c=$("chips"),on=c.querySelector(`[data-b="${id}"]`);c.scrollTo({left:on.offsetLeft-c.offsetLeft-(c.clientWidth-on.offsetWidth)/2,behavior:quiet?"auto":"smooth"});
- if(!quiet){replay(a.firstElementChild,"drop");replay($("disc"),"pour")}
+// ── 첫 화면: 보료 선반 ──
+// 판재 열네 장이 두꺼운 판으로 선반에 꽂혀 있고, 고른 한 장이 가운데로 나와 앞면을 보여 줍니다.
+// pos는 지금 가운데에 있는 판재의 번호(소수), goal은 가야 할 번호. 자리와 각도는 pose()가 정합니다.
+const N=BOARDS.length,hero=$("shelf").closest(".hero"),shelf=$("shelf"),rig=$("rig");
+const still=matchMedia("(prefers-reduced-motion:reduce)");
+rig.innerHTML=`<i class="floor"></i><i class="lip"></i>`+BOARDS.map((b,i)=>`<button type="button" class="slab" data-b="${b.id}" style="--r:${i}" aria-pressed="false" aria-label="${esc(b.n)}"><span class="box"><i class="f" style="background-image:url(images/slab-${b.id}.webp)"><u aria-hidden="true">이 판재 보기</u></i><i class="l"><em aria-hidden="true">${esc(b.n)}</em></i><i class="r"><em aria-hidden="true">${esc(b.n)}</em></i></span><i class="sh"></i></button>`).join("");
+const slabs=$$(".slab",rig);
+let pos=row(S.board),goal=pos,raf=0,H=380,tight=false;
+const wrapU=u=>((u+N/2)%N+N)%N-N/2,smooth=t=>t*t*(3-2*t),mix=(a,b,t)=>a+(b-a)*t;
+// u = 가운데에서 몇 칸 떨어졌는지. 0이면 앞을 보고 서고, 1부터는 선반에 옆으로 꽂히고, 맨 끝(7)은 가운데 판 뒤로 돌아서 반대쪽으로 넘어감
+function pose(u){
+ const a=Math.abs(u),s=u<0?-1:1,X1=tight?.62:.71,P=tight?.15:.165,A=76,side=n=>({x:X1+(n-1)*P,z:-(n-1)*.05-(n-1)*(n-1)*.012});
+ if(a<1){const t=smooth(a);return{x:s*X1*t,z:mix(.28,0,t),ry:-s*A*t,k:t}}
+ if(a<=N/2-1){const q=side(a);return{x:s*q.x,z:q.z,ry:-s*A,k:1}}
+ const q=side(N/2-1),t=smooth(a-(N/2-1));return{x:s*mix(q.x,0,t),z:mix(q.z,-1.5,t),ry:-s*A*(1-t),k:1}
 }
+function place(){
+ slabs.forEach((el,j)=>{const u=wrapU(j-pos),q=pose(u),on=Math.abs(u)<.5;
+  el.style.transform=`translate3d(${(q.x*H).toFixed(1)}px,0,${(q.z*H).toFixed(1)}px) rotateY(${q.ry.toFixed(2)}deg)`;
+  el.style.setProperty("--k",q.k.toFixed(3));el.style.setProperty("--s",on?0:u<0?-1:1);el.classList.toggle("front",on)});
+}
+function run(){
+ if(still.matches||document.hidden){pos=goal;place();return}
+ if(raf)return;let last=performance.now();
+ const step=t=>{const dt=Math.min(.05,(t-last)/1000),d=wrapU(goal-pos);last=t;
+  if(Math.abs(d)<.003){pos=goal;raf=0;place();return}
+  pos+=d*(1-Math.exp(-dt*7));place();raf=requestAnimationFrame(step)};
+ raf=requestAnimationFrame(step);
+}
+const fit=()=>{const w=shelf.clientWidth;tight=w<700;H=Math.round(Math.max(170,Math.min(Math.max(w*.26,Math.min(w*.6,260)),innerHeight*.42,500)));shelf.style.setProperty("--H",H);place()};
+addEventListener("resize",fit);
+function show(id,quiet){
+ const b=B(id),i=row(id);
+ $("pickNo").textContent=`${String(i+1).padStart(2,"0")} / ${N}`;$("pickName").textContent=b.n;$("discNote").textContent=noteOf(b);
+ goal=i;if(quiet){pos=goal;place()}else run();
+}
+const noteOf=b=>b.note||`${b.feel==="쿠션"?"폭신한 쿠션형":"단단한 판"}, ${b.from}`;
 function setBoard(id,quiet){
  const r=document.documentElement.style;S.board=id;const b=B();
  r.setProperty("--tex",`url(images/board-${id}.webp)`);r.setProperty("--row",row(id));
  $("mineName").textContent=b.n;$$(".curBoard").forEach(e=>e.textContent=b.n);
  $$("[data-b]").forEach(e=>e.setAttribute("aria-pressed",e.dataset.b===id));
- show(id,quiet);autoNext();
+ show(id,quiet);
  drawPrices();drawStone();
 }
-// 10초마다 다음 판재로. 첫 화면 맨 위가 보일 때만 넘어가고, 멈춤 단추로 세울 수 있음
-const STEP=10000;
-let timer=0,stopped=matchMedia("(prefers-reduced-motion:reduce)").matches,heroSeen=true;
-const nextId=()=>BOARDS[(row(heroId)+1)%BOARDS.length].id;
-function autoNext(){
- clearTimeout(timer);$("autoBtn").textContent=stopped?"자동 넘김 켜기":"자동 넘김 멈추기";if(stopped)return;
- setTimeout(()=>warm(nextId()),1500);
- timer=setTimeout(()=>{if(!document.hidden&&heroSeen&&hero.offsetParent&&!document.querySelector("dialog[open]")&&!$("chips").matches(":hover"))show(nextId());autoNext()},STEP);
-}
-// 판재마다 이름과 설명 길이가 달라도 아래 내용이 밀리지 않게 가장 긴 글의 높이로 맞춤
-const hold=()=>{const p=$("pickText"),n=$("pickName"),d=$("discNote"),l=n.parentNode,old=B(heroId);p.style.minHeight=l.style.minHeight="";let h=0,k=0;
- const put=b=>{p.textContent=b.t;n.textContent=b.n;d.textContent=noteOf(b)};for(const b of BOARDS){put(b);h=Math.max(h,p.offsetHeight);k=Math.max(k,l.offsetHeight)}
- put(old);if(h)p.style.minHeight=h+"px";if(k)l.style.minHeight=k+"px"};
-addEventListener("resize",hold);document.fonts?.ready.then(hold);
-$("autoBtn").onclick=()=>{stopped=!stopped;autoNext()};
-new IntersectionObserver(v=>{heroSeen=v.at(-1).isIntersecting},{threshold:.25}).observe(hero);
-hero.querySelector(".acts .btn").addEventListener("click",()=>{if(heroId!==S.board)setBoard(heroId,true)});
+const turn=d=>setBoard(BOARDS[(row(S.board)+d+N)%N].id);
+$("prevB").onclick=()=>turn(-1);$("nextB").onclick=()=>turn(1);
+shelf.addEventListener("keydown",e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();turn(e.key==="ArrowLeft"?-1:1)}});
+// 가운데에 나와 있는 판재를 한 번 더 누르면 그 판재의 자리(판재 14종)로 감
+const toBoard=()=>{spots[here]=scrollY;link=true;location.hash="boards"};
+// 옆으로 끌어서 넘기기. 끌고 난 뒤의 누름은 고르기로 치지 않음
+let drag=null,dragged=false;
+shelf.addEventListener("pointerdown",e=>{if(e.button)return;drag={x:e.clientX,p:pos,id:e.pointerId,on:false};dragged=false});
+shelf.addEventListener("pointermove",e=>{
+ if(matchMedia("(hover:hover)").matches&&!still.matches){const r=shelf.getBoundingClientRect();rig.style.setProperty("--mx",((e.clientX-r.left)/r.width-.5).toFixed(3))}
+ if(!drag||e.pointerId!==drag.id)return;const dx=e.clientX-drag.x;
+ if(!drag.on&&Math.abs(dx)>8){drag.on=true;dragged=true;shelf.setPointerCapture(e.pointerId);shelf.classList.add("pull");cancelAnimationFrame(raf);raf=0}
+ if(drag.on){pos=drag.p-dx/(H*.36);place()}
+});
+const drop=e=>{if(!drag||e.pointerId!==drag.id)return;const on=drag.on;drag=null;shelf.classList.remove("pull");if(on)setBoard(BOARDS[((Math.round(pos)%N)+N)%N].id)};
+shelf.addEventListener("pointerup",drop);shelf.addEventListener("pointercancel",drop);
+shelf.addEventListener("pointerleave",()=>rig.style.setProperty("--mx",0));
+shelf.addEventListener("click",e=>{
+ if(dragged){dragged=false;e.stopPropagation();e.preventDefault();return}
+ const b=e.target.closest(".slab");if(b&&b.dataset.b===S.board&&Math.abs(wrapU(goal-pos))<.3)toBoard();
+},true);
 const warm=id=>{new Image().src=`images/board-${id}.webp`;new Image().src=`images/hd/${B(id).pic}.webp`};
 document.addEventListener("click",e=>{const b=e.target.closest("[data-b]");if(!b||b.disabled)return;setBoard(b.dataset.b);if(b.closest("dialog"))b.closest("dialog").close();if(b.closest("#slabs"))$("stone").scrollIntoView({behavior:"smooth"})});
 document.addEventListener("pointerover",e=>{const b=e.target.closest("[data-b]");if(b)warm(b.dataset.b)});
@@ -102,7 +128,7 @@ function drawStrata(){
  const list=BOARDS.map((b,i)=>({b,i})).filter(o=>(!S.feel||o.b.feel===S.feel)&&fits(z,o.b.id)).map(o=>({...o,p:price(f,z,o.b.id,lowBor(table(f,z),o.b.id))[0]})).sort((a,b)=>a.p-b.p);
  const top=Math.max(...BOARDS.filter(b=>fits(z,b.id)).map(b=>price(f,z,b.id,lowBor(table(f,z),b.id))[0]));
  const lo=list[0],hi=list.at(-1);$("strataNote").textContent=`720 패브릭 ${SIZES[z]} 침대를 가장 저렴한 보료로 골랐을 때의 할인가예요. ${josa(lo.b.n,"과","와")} ${hi.b.n}의 차이는 ${won(hi.p-lo.p)}입니다. 줄을 누르면 모든 가격이 그 판재 기준으로 바뀝니다.`;
- $("strata").innerHTML=list.map(({b,i,p})=>`<button type="button" data-b="${b.id}" aria-pressed="${b.id===S.board}" style="--r:${i};--p:${(p/top*100).toFixed(1)}%"><span class="n">${esc(b.n)}<small>${esc(b.from)}</small></span><span class="b"><i></i><b>${from(p)}</b></span></button>`).join("");
+ $("strata").innerHTML=list.map(({b,i,p},k)=>`<button type="button" data-b="${b.id}" aria-pressed="${b.id===S.board}" style="--r:${i};--p:${(p/top*100).toFixed(1)}%"><span class="no">${String(k+1).padStart(2,"0")}</span><i></i><span class="n">${esc(b.n)}<small>${esc(b.from)}</small></span><span class="bar"></span><b>${from(p)}<small>${p>lo.p?"+"+won(p-lo.p):"가장 낮은 가격"}</small></b></button>`).join("");
 }
 
 // ── 목록 ──
@@ -280,7 +306,6 @@ function route(){
  hop=true;let h=location.hash.slice(1)||"home";const x=ALL.find(x=>x.id===h);let page=x?"detail":h;if(!$("p-"+page))page=h="home";
  $$(".page").forEach(p=>p.hidden=p.id!=="p-"+page);
  if(x)open(x);else{now=null;buySeen?.disconnect();$("buy").hidden=true}
- if(page==="home")hold();
  if(page==="boards"&&!$("slabs").innerHTML)drawSlabs();
  const tab=x?(x.type==="bed"?"beds":"sofas"):page;$$("#nav a").forEach(a=>a.getAttribute("href")==="#"+tab?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
  $$("dialog[open]").forEach(d=>d.close());menu(false);
@@ -288,6 +313,6 @@ function route(){
 }
 addEventListener("hashchange",route);
 history.scrollRestoration="manual";
-$("chips").innerHTML=$("boxChips").innerHTML=$("bedChips").innerHTML=$("sofaChips").innerHTML=chips();
-drawFilter();drawMattress();drawRegion();setBoard(S.board,true);route();
+$("boxChips").innerHTML=$("bedChips").innerHTML=$("sofaChips").innerHTML=chips();
+drawFilter();drawMattress();drawRegion();fit();setBoard(S.board,true);route();
 }
