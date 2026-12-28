@@ -317,6 +317,20 @@ addEventListener("hashchange",route);
 const films=()=>{$$("iframe.shot").forEach(f=>f.remove());$$("button.shot[hidden]").forEach(b=>b.hidden=false)};
 addEventListener("click",e=>{const b=e.target.closest("button[data-yt]");if(!b)return;films();const f=document.createElement("iframe");f.className="shot";f.title=b.getAttribute("aria-label").replace(/ 재생$/,"");f.allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; web-share";f.allowFullscreen=true;f.referrerPolicy="strict-origin-when-cross-origin";f.src=`https://www.youtube-nocookie.com/embed/${b.dataset.yt}?autoplay=1&rel=0&playsinline=1`;b.hidden=true;b.after(f)});
 addEventListener("hashchange",films);
+const pop=$("pop"),popKey="kabo-pop-day",popEv=EVENTS.filter(e=>e[4]&&e[3]&&e[3]>=today&&(!e[2]||e[2]<=today)).sort((a,b)=>a[3]<b[3]?-1:1)[0];
+let popSeen=false;
+const popHide=()=>{pop.classList.remove("on");setTimeout(()=>pop.hidden=true,450)};
+function popShow(){
+ if(popSeen||!popEv||here!=="home")return;let hid;try{hid=localStorage.getItem(popKey)}catch(e){}
+ if(hid===today)return;popSeen=true;
+ const [n,t,,z,u]=popEv,left=Math.round((new Date(z+"T00:00")-new Date(today+"T00:00"))/864e5);
+ $("popName").textContent=n;$("popText").textContent=`${t} · ${z.replace(/-/g,".")}까지`;$("popDay").textContent=left?`D-${left}`:"오늘 마감";$("popGo").href=u;
+ pop.hidden=false;requestAnimationFrame(()=>requestAnimationFrame(()=>pop.classList.add("on")));
+}
+$("popClose").onclick=popHide;$("popToday").onclick=()=>{try{localStorage.setItem(popKey,today)}catch(e){}popHide()};
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!pop.hidden&&!document.querySelector("dialog[open]"))popHide()});
+addEventListener("hashchange",()=>{if(here!=="home"&&!pop.hidden)popHide()});
+setTimeout(popShow,900);
 history.scrollRestoration="manual";
 $("boxChips").innerHTML=$("bedChips").innerHTML=$("sofaChips").innerHTML=chips();
 drawFilter();drawMattress();drawRegion();fit();setBoard(S.board,true);route();
