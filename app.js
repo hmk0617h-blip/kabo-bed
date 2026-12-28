@@ -127,8 +127,10 @@ function drawStrata(){
  feels(BOARDS.filter(b=>fits(z,b.id))).forEach(([,n],i)=>{const e=$("strataFeel").children[i];if(e)e.textContent=n});
  const list=BOARDS.map((b,i)=>({b,i})).filter(o=>(!S.feel||o.b.feel===S.feel)&&fits(z,o.b.id)).map(o=>({...o,p:price(f,z,o.b.id,lowBor(table(f,z),o.b.id))[0]})).sort((a,b)=>a.p-b.p);
  const top=Math.max(...BOARDS.filter(b=>fits(z,b.id)).map(b=>price(f,z,b.id,lowBor(table(f,z),b.id))[0]));
- const lo=list[0],hi=list.at(-1);$("strataNote").textContent=`720 패브릭 ${SIZES[z]} 침대를 가장 저렴한 보료로 골랐을 때의 할인가예요. ${josa(lo.b.n,"과","와")} ${hi.b.n}의 차이는 ${won(hi.p-lo.p)}입니다. 줄을 누르면 모든 가격이 그 판재 기준으로 바뀝니다.`;
- $("strata").innerHTML=list.map(({b,i,p},k)=>`<button type="button" data-b="${b.id}" aria-pressed="${b.id===S.board}" style="--r:${i};--p:${(p/top*100).toFixed(1)}%"><span class="no">${String(k+1).padStart(2,"0")}</span><i></i><span class="n">${esc(b.n)}<small>${esc(b.from)}</small></span><span class="bar"></span><b>${from(p)}<small>${p>lo.p?"+"+won(p-lo.p):"가장 낮은 가격"}</small></b></button>`).join("");
+ const lo=list[0],hi=list.at(-1),rank=k=>list.findIndex(o=>o.p===list[k].p)+1;
+ $("strataNote").textContent=`720 패브릭 ${SIZES[z]} 침대를 가장 저렴한 보료로 골랐을 때의 할인가를 낮은 순서로 세웠어요. 1위 ${josa(lo.b.n,"과","와")} ${rank(list.length-1)}위 ${hi.b.n}의 차이는 ${won(hi.p-lo.p)}입니다. 누르면 모든 가격이 그 판재 기준으로 바뀝니다.`;
+ const item=({b,i,p},k)=>`<button type="button" class="${k<3?"pod":"row"}" data-b="${b.id}" aria-pressed="${b.id===S.board}" style="--r:${i};--p:${(p/top*100).toFixed(1)}%"><span class="no">${rank(k)}<em>위</em></span><i${k<3?` style="background-image:url(images/slab-${b.id}.webp)"`:""}></i><span class="n">${esc(b.n)}<small>${esc(b.from)}</small></span><b>${from(p)}<small>${p>lo.p?"+"+won(p-lo.p):"가장 낮은 가격"}</small></b></button>`;
+ $("strata").innerHTML=`<div class="podium">${list.slice(0,3).map(item).join("")}</div><div class="rest" style="--n:${Math.ceil(Math.max(0,list.length-3)/2)}">${list.slice(3).map((o,k)=>item(o,k+3)).join("")}</div>`;
 }
 
 // ── 목록 ──
@@ -312,6 +314,9 @@ function route(){
  const y=link?0:spots[h]||0;link=false;here=h;scrollTo(0,y);setTimeout(()=>hop=false,60);
 }
 addEventListener("hashchange",route);
+const films=()=>{$$("iframe.shot").forEach(f=>f.remove());$$("button.shot[hidden]").forEach(b=>b.hidden=false)};
+addEventListener("click",e=>{const b=e.target.closest("button[data-yt]");if(!b)return;films();const f=document.createElement("iframe");f.className="shot";f.title=b.getAttribute("aria-label").replace(/ 재생$/,"");f.allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; web-share";f.allowFullscreen=true;f.referrerPolicy="strict-origin-when-cross-origin";f.src=`https://www.youtube-nocookie.com/embed/${b.dataset.yt}?autoplay=1&rel=0&playsinline=1`;b.hidden=true;b.after(f)});
+addEventListener("hashchange",films);
 history.scrollRestoration="manual";
 $("boxChips").innerHTML=$("bedChips").innerHTML=$("sofaChips").innerHTML=chips();
 drawFilter();drawMattress();drawRegion();fit();setBoard(S.board,true);route();
