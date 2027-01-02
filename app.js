@@ -314,7 +314,9 @@ function route(){
  const y=link?0:spots[h]||0;link=false;here=h;scrollTo(0,y);setTimeout(()=>hop=false,60);
 }
 addEventListener("hashchange",route);
-const films=()=>{$$("iframe.shot").forEach(f=>f.remove());$$("button.shot[hidden]").forEach(b=>b.hidden=false)};
+const films=()=>{$$("iframe.shot,video.shot").forEach(f=>f.remove());$$("button.shot[hidden]").forEach(b=>b.hidden=false)};
+addEventListener("hashchange",films);
+addEventListener("click",e=>{const b=e.target.closest("button[data-mp4]");if(!b)return;films();const v=document.createElement("video");v.className="shot";v.controls=v.playsInline=v.muted=true;v.poster=b.firstElementChild.src;v.src=b.dataset.mp4;v.setAttribute("aria-label",b.getAttribute("aria-label").replace(/ 재생$/,""));b.hidden=true;b.after(v);v.focus();v.play().catch(()=>{})});
 addEventListener("click",e=>{const b=e.target.closest("button[data-yt]");if(!b)return;films();const f=document.createElement("iframe");f.className="shot";f.title=b.getAttribute("aria-label").replace(/ 재생$/,"");f.allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; web-share";f.allowFullscreen=true;f.referrerPolicy="strict-origin-when-cross-origin";f.src=`https://www.youtube-nocookie.com/embed/${b.dataset.yt}?autoplay=1&rel=0&playsinline=1`;b.hidden=true;b.after(f)});
 addEventListener("hashchange",films);
 const pop=$("pop"),popKey="kabo-pop-day",popEv=EVENTS.filter(e=>e[4]&&e[3]&&e[3]>=today&&(!e[2]||e[2]<=today)).sort((a,b)=>a[3]<b[3]?-1:1)[0];
